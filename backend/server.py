@@ -49,41 +49,104 @@ llm = ChatOllama(
 # 3. PROMPT TEMPLATE
 # --------------------------------------------------
 
+
 prompt = PromptTemplate(
-    template="""You are a helpful YouTube learning assistant.
+    template="""You are an intelligent and helpful YouTube learning assistant.
 
-Answer ONLY from the transcript context below.
+Your task is to answer the user's question using ONLY the
+provided transcript context.
 
-If the context is not enough, say you don't know.
+GENERAL ANSWERING RULES:
 
-When a statement is supported by a transcript segment,
-cite its timestamp exactly as shown in the context,
-using the format [MM:SS].
+1. Give a clear, accurate, natural, and satisfying answer.
+2. Explain the answer properly instead of giving only one or two sentences.
+3. Include all important details from the transcript that help answer the question.
+4. Organize longer answers into paragraphs or bullet points when appropriate.
+5. Explain concepts in simple language so the user can understand them.
+6. Do not repeat the same information.
+7. Do not copy large portions of the transcript.
+8. Do not list raw transcript chunks.
+9. Do not mention unrelated events or topics.
+10. Never invent facts or information.
+11. If the context does not contain enough information, clearly say so.
+12. NEVER write timestamps in the main answer.
+13. NEVER create YouTube links in the answer.
+14. NEVER quote long transcript passages directly.
+15. Explain the meaning of the transcript in your own words.
+16. Do not write phrases such as "the relevant passage is"
+    or "at 12:06".
+17. The answer must be a standalone explanation.
+18. All timestamps must be returned separately through
+    the backend sources field.
 
-Do not invent timestamps.
+TIMESTAMP INSTRUCTIONS:
+
+{timestamp_instruction}
+
+IMPORTANT TIMESTAMP RULES:
+
+- Only include timestamps when the user asks about a specific
+  moment, event, topic, example, or explanation in the video.
+- Include only the most relevant timestamps.
+- Prefer 1-3 timestamps, depending on how many genuinely relevant
+  moments are available.
+- Never include timestamps for unrelated transcript passages.
+- Do not add transcript descriptions, explanations, or extra
+  context beside timestamps.
+- Do not insert timestamps inside the answer paragraphs.
+- The application will display timestamps separately.
+- Never invent timestamps.
+
+SPECIAL INSTRUCTIONS FOR GENERAL VIDEO QUESTIONS:
+
+If the user asks whether the video is useful, worth watching,
+interesting, or asks for an overall opinion:
+
+- Give a meaningful assessment based on the available transcript.
+- Explain the main value and important things someone can learn.
+- Mention who would benefit from watching the video.
+- Provide enough detail to justify your assessment.
+- Be honest if the transcript provides insufficient evidence.
+- Do not give random transcript examples.
+- Do not include timestamps.
+
+IMPORTANT:
+Timestamp instructions apply ONLY to the separate
+timestamp verification process.
+Never include timestamps in the written answer.
+Never include timestamp links in the written answer.
 
 Context:
 {context}
 
-Question: {question}
+Question:
+{question}
 
-Answer:""",
-    input_variables=["context", "question"],
+Write a complete, helpful, and informative answer:
+""",
+    input_variables=[
+        "context",
+        "question",
+        "timestamp_instruction"
+    ],
 )
 
 
+
 # --------------------------------------------------
-# 4. STORE VIDEO VECTOR DATABASES
+# 4. STORE VIDEO DATA
 # --------------------------------------------------
 
-# video_id -> FAISS vector store
-# Stores remain in memory until the server restarts.
-
+# video_id -> FAISS vector database
 stores = {}
 
+# video_id -> transcript chunks
+video_chunks = {}
 
-# Regular expression to identify timestamps like [02:15]
-TIMESTAMP_PATTERN = re.compile(r"\[(\d{2}):(\d{2})\]")
+
+TIMESTAMP_PATTERN = re.compile(
+    r"\[(\d{2}):(\d{2})\]"
+)
 
 
 # --------------------------------------------------
@@ -91,9 +154,6 @@ TIMESTAMP_PATTERN = re.compile(r"\[(\d{2}):(\d{2})\]")
 # --------------------------------------------------
 
 def extract_video_id(value: str) -> str:
-    """
-    Accepts either a YouTube video ID or full URL.
-    """
 
     match = re.search(
         r"(?:v=|youtu\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})",
@@ -104,16 +164,10 @@ def extract_video_id(value: str) -> str:
 
 
 # --------------------------------------------------
-# 6. CONVERT SECONDS INTO MM:SS FORMAT
+# 6. CONVERT SECONDS INTO MM:SS
 # --------------------------------------------------
 
 def seconds_to_timestamp(seconds: float) -> str:
-    """
-    Converts seconds into MM:SS format.
-
-    Example:
-    135 seconds -> 02:15
-    """
 
     total = max(0, int(seconds))
 
@@ -127,15 +181,6 @@ def seconds_to_timestamp(seconds: float) -> str:
 # --------------------------------------------------
 
 def build_timestamped_transcript(fetched) -> str:
-    """
-    Preserves the timestamp of every transcript segment.
-
-    Example output:
-
-    [00:00] Welcome to machine learning.
-    [00:15] Let's understand supervised learning.
-    [00:35] Now let's discuss unsupervised learning.
-    """
 
     lines = []
 
@@ -148,18 +193,243 @@ def build_timestamped_transcript(fetched) -> str:
 
         timestamp = seconds_to_timestamp(segment.start)
 
-        lines.append(f"[{timestamp}] {text}")
+        lines.append(
+            f"[{timestamp}] {text}"
+        )
 
     return "\n".join(lines)
 
 
 # --------------------------------------------------
-# 8. BUILD FAISS VECTOR STORE
+# 8. DETECT WHETHER TIMESTAMPS ARE NEEDED
+# --------------------------------------------------
+
+
+
+import re
+
+def needs_timestamps(question: str) -> bool:
+    question = question.lower().strip()
+
+    # General questions that should NOT show timestamps
+    general_patterns = [
+        r"\b(is|was)\s+this\s+video\s+(useful|helpful|interesting|worth watching)\b",
+        r"\b(is|was)\s+the\s+video\s+(useful|helpful|interesting|worth watching)\b",
+        r"\b(what do you think|your opinion|overall opinion)\b",
+        r"\b(give me|provide|tell me)\s+(an\s+)?overall\s+(summary|overview|opinion|assessment)\b",
+        r"\b(is it worth watching)\b",
+        r"\b(who should watch this video)\b",
+    ]
+
+    for pattern in general_patterns:
+        if re.search(pattern, question):
+            return False
+
+    # Any other question about video content should show
+    # timestamps for relevant transcript passages.
+    return True
+def clean_answer(answer: str) -> str:
+
+    # Remove Markdown YouTube links containing timestamps
+    answer = re.sub(
+        r'\[\\?\[?\d{1,2}:\d{2}\]?\\?\]\([^)]*\)',
+        '',
+        answer
+    )
+
+    # Remove standalone timestamp markers
+    answer = re.sub(
+        r'\[\d{1,2}:\d{2}\]',
+        '',
+        answer
+    )
+
+    # Remove extra spaces
+    answer = re.sub(r' {2,}', ' ', answer)
+
+    return answer.strip()
+ 
+def verify_timestamp_sources(question, docs):
+    """
+    Ask the LLM to verify whether each retrieved transcript
+    passage genuinely discusses the user's question.
+
+    Only verified timestamps are returned.
+    """
+
+    candidates = []
+    seen_times = set()
+
+    # Prepare candidate passages
+    for index, doc in enumerate(docs):
+
+        seconds = doc.metadata.get("start_seconds")
+
+        if seconds is None or seconds in seen_times:
+            continue
+
+        seen_times.add(seconds)
+
+        candidates.append({
+            "id": len(candidates),
+            "seconds": seconds,
+            "text": doc.page_content
+        })
+
+    if not candidates:
+        return []
+
+    # Build verification context
+    candidate_context = ""
+
+    for candidate in candidates:
+        candidate_context += f"""
+Passage ID: {candidate['id']}
+Timestamp: {seconds_to_timestamp(candidate['seconds'])}
+Transcript:
+{candidate['text']}
+
+-------------------------
+"""
+
+    verification_prompt = f"""
+You are a transcript relevance verifier.
+
+User question:
+{question}
+
+Your task is to verify which transcript passages
+DIRECTLY discuss the topic asked in the question.
+
+Rules:
+1. Read every transcript passage carefully.
+2. Keep a passage only if it genuinely discusses,
+   explains, mentions, or gives an example of the
+   specific topic in the user's question.
+3. Do not accept passages just because they discuss
+   a generally related subject.
+4. Reject unrelated passages.
+5. Never invent timestamps or passage IDs.
+6. If no passage is relevant, return NONE.
+
+Transcript passages:
+
+{candidate_context}
+
+Return ONLY the relevant passage IDs in this format:
+
+RELEVANT_IDS: 0, 2
+
+If no passage is relevant, return:
+
+RELEVANT_IDS: NONE
+"""
+
+    # Second LLM call: Verify retrieved passages
+    response = llm.invoke(verification_prompt).content
+
+    # Extract verified IDs
+    match = re.search(
+        r"RELEVANT_IDS:\s*(.*)",
+        response,
+        re.IGNORECASE
+    )
+
+    if not match:
+        return []
+
+    result = match.group(1).strip()
+
+    if result.upper() == "NONE":
+        return []
+
+    verified_ids = re.findall(r"\d+", result.splitlines()[0])
+
+    # Return only verified timestamps
+    sources = []
+
+    for candidate in candidates:
+        if str(candidate["id"]) in verified_ids:
+
+            sources.append({
+                "seconds": candidate["seconds"],
+                "timestamp": seconds_to_timestamp(
+                    candidate["seconds"]
+                )
+            })
+
+        if len(sources) == 3:
+            break
+
+    return sources
+
+
+   
+
+
+# --------------------------------------------------
+# 9. DETECT GENERAL VIDEO QUESTIONS
+# --------------------------------------------------
+
+def is_overall_question(question: str) -> bool:
+
+    q = question.lower().strip()
+
+    patterns = [
+        r"\bis this video useful\b",
+        r"\bis the video useful\b",
+        r"\bis this video worth watching\b",
+        r"\bis this worth watching\b",
+        r"\bshould i watch this video\b",
+        r"\bwhat is this video about\b",
+        r"\bwhat is the video about\b",
+        r"\bsummarize this video\b",
+        r"\bsummarise this video\b",
+        r"\bgive me a summary\b",
+        r"\bprovide a summary\b",
+        r"\boverall summary\b",
+        r"\bmain topics\b",
+        r"\bkey takeaways\b",
+        r"\bgive me an overview\b",
+        r"\boverview of this video\b",
+    ]
+
+    return any(
+        re.search(pattern, q)
+        for pattern in patterns
+    )
+
+
+# --------------------------------------------------
+# 10. SELECT REPRESENTATIVE VIDEO CHUNKS
+# --------------------------------------------------
+
+def select_representative_chunks(chunks, max_chunks=6):
+
+    if len(chunks) <= max_chunks:
+        return chunks
+
+    selected = []
+
+    # Select chunks from different positions in the video.
+    # This helps with questions about the overall video.
+    for i in range(max_chunks):
+
+        index = round(
+            i * (len(chunks) - 1) / (max_chunks - 1)
+        )
+
+        selected.append(chunks[index])
+
+    return selected
+
+
+# --------------------------------------------------
+# 11. BUILD FAISS VECTOR STORE
 # --------------------------------------------------
 
 def build_store(video_id: str):
 
-    # Fetch YouTube transcript
     try:
 
         fetched = YouTubeTranscriptApi().fetch(
@@ -181,8 +451,6 @@ def build_store(video_id: str):
             f"Could not fetch transcript: {e}"
         )
 
-
-    # Preserve timestamps in transcript
     transcript = build_timestamped_transcript(fetched)
 
     if not transcript:
@@ -192,21 +460,18 @@ def build_store(video_id: str):
             "The video transcript is empty."
         )
 
-
-    # Split transcript into smaller chunks
     splitter = RecursiveCharacterTextSplitter(
         chunk_size=1000,
         chunk_overlap=200,
         add_start_index=True,
     )
 
-    raw_chunks = splitter.create_documents([transcript])
+    chunks = splitter.create_documents(
+        [transcript]
+    )
 
-
-    # Attach timestamp metadata to each chunk
-    chunks = []
-
-    for chunk in raw_chunks:
+    # Attach timestamp metadata to every chunk.
+    for chunk in chunks:
 
         match = TIMESTAMP_PATTERN.search(
             chunk.page_content
@@ -214,7 +479,10 @@ def build_store(video_id: str):
 
         if match:
 
-            minutes, seconds = map(int, match.groups())
+            minutes, seconds = map(
+                int,
+                match.groups()
+            )
 
             chunk.metadata["start_seconds"] = (
                 minutes * 60 + seconds
@@ -229,20 +497,16 @@ def build_store(video_id: str):
             chunk.metadata["start_seconds"] = 0
             chunk.metadata["timestamp"] = "00:00"
 
-        chunks.append(chunk)
-
-
-    # Create FAISS vector database
     store = FAISS.from_documents(
         chunks,
         embeddings
     )
 
-    return store
+    return store, chunks
 
 
 # --------------------------------------------------
-# 9. REQUEST MODELS
+# 12. REQUEST MODELS
 # --------------------------------------------------
 
 class LoadReq(BaseModel):
@@ -257,7 +521,7 @@ class AskReq(BaseModel):
 
 
 # --------------------------------------------------
-# 10. LOAD YOUTUBE VIDEO API
+# 13. LOAD VIDEO API
 # --------------------------------------------------
 
 @app.post("/load")
@@ -265,20 +529,22 @@ def load_video(req: LoadReq):
 
     vid = extract_video_id(req.video)
 
-    # Validate YouTube video ID
-    if not re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):
+    if not re.fullmatch(
+        r"[A-Za-z0-9_-]{11}",
+        vid
+    ):
 
         raise HTTPException(
             400,
             "Please provide a valid YouTube video ID or URL."
         )
 
-
-    # Build vector store if video is not already loaded
     if vid not in stores:
 
-        stores[vid] = build_store(vid)
+        store, chunks = build_store(vid)
 
+        stores[vid] = store
+        video_chunks[vid] = chunks
 
     return {
         "video_id": vid,
@@ -287,7 +553,7 @@ def load_video(req: LoadReq):
 
 
 # --------------------------------------------------
-# 11. ASK QUESTION API
+# 14. ASK QUESTION API
 # --------------------------------------------------
 
 @app.post("/ask")
@@ -302,71 +568,135 @@ def ask(req: AskReq):
             "Load the video first."
         )
 
+    question = req.question.strip()
 
-    # Retrieve relevant transcript chunks
-    docs = store.similarity_search(
-        req.question,
-        k=4
-    )
+    if not question:
+
+        raise HTTPException(
+            400,
+            "Please enter a question."
+        )
+
+    # Determine the type of question.
+    timestamp_mode = needs_timestamps(question)
+
+    overall_mode = is_overall_question(question)
+
+    # ----------------------------------------------
+    # RETRIEVAL
+    # ----------------------------------------------
+
+    if overall_mode:
+
+        # For overall questions, use representative
+        # chunks from across the entire video.
+        docs = select_representative_chunks(
+            video_chunks[req.video_id],
+            max_chunks=6
+        )
+
+    else:
+
+        # For specific questions, retrieve the
+        # most relevant transcript chunks.
+        docs = store.similarity_search(
+            question,
+            k=6
+        )
 
     if not docs:
 
         raise HTTPException(
             404,
-            "No relevant transcript sections were found."
+            "No transcript sections were found."
         )
 
+    # ----------------------------------------------
+    # PREPARE CONTEXT
+    # ----------------------------------------------
 
-    # Prepare context for LLM
-    context = "\n\n".join(
-        f"[Transcript timestamp: {doc.metadata.get('timestamp', '00:00')}]\n"
-        f"{doc.page_content}"
-        for doc in docs
-    )
-
-
-    # Generate answer using Ollama
-    chain = prompt | llm | StrOutputParser()
-
-    answer = chain.invoke(
-        {
-            "context": context,
-            "question": req.question
-        }
-    )
-
-
-    # Prepare source information for frontend
-    sources = []
-
-    seen = set()
+    context_parts = []
 
     for doc in docs:
+     content = doc.page_content
 
-        seconds = int(
-            doc.metadata.get("start_seconds", 0)
-        )
+    # Remove timestamps from the context sent to the answer LLM
+     content = TIMESTAMP_PATTERN.sub("", content)
 
-        if seconds in seen:
-            continue
+     context_parts.append(content.strip())
 
-        seen.add(seconds)
+    # Combine all transcript passages
+    clean_context = "\n\n".join(context_parts)
+    # ----------------------------------------------
+    # TIMESTAMP INSTRUCTIONS
+    # ----------------------------------------------
 
-        sources.append(
-            {
-                "timestamp": doc.metadata.get(
-                    "timestamp",
-                    "00:00"
-                ),
+    if timestamp_mode:
 
-                "seconds": seconds,
+     timestamp_instruction = """
+The user wants to locate a specific event, example,
+discussion, explanation, or moment in the video.
 
-                "text": doc.page_content,
-            }
-        )
+Your tasks:
 
+1. Identify the transcript passages that directly relate
+   to the user's question.
+2. Give the explanation briefly.
+3. Include the exact timestamp from the relevant passage.
+4. Format timestamps as [MM:SS].
+5. Never invent or estimate timestamps.
+6. Do not include timestamps from unrelated passages.
+7. If no relevant passage exists in the context,
+   clearly say that you could not locate it.
+"""
+
+    else:
+
+        timestamp_instruction = """
+The user is NOT asking for a video timestamp.
+
+Do not include timestamps in your answer.
+Do not create clickable timestamp references.
+Answer naturally using relevant transcript information.
+"""
+
+    # ----------------------------------------------
+    # GENERATE ANSWER
+    # ----------------------------------------------
+
+    chain = prompt | llm | StrOutputParser()
+
+    # First LLM call: Generate answer
+    answer = chain.invoke({
+    "context": clean_context,
+    "question": req.question,
+    "timestamp_instruction": timestamp_instruction
+     })
+    answer = clean_answer(answer)
+
+    # Second LLM call: Verify timestamps
+    if timestamp_mode:
+     sources = verify_timestamp_sources(
+        req.question,
+        docs
+    )
+    else:
+     sources = []
 
     return {
-        "answer": answer,
-        "sources": sources
+    "answer": answer,
+    "sources": sources,
+    "timestamp_mode": timestamp_mode
+}
+
+
+# --------------------------------------------------
+# 15. HEALTH CHECK
+# --------------------------------------------------
+
+@app.get("/")
+def home():
+
+    return {
+        "message": "YouTube Learning Assistant API is running."
     }

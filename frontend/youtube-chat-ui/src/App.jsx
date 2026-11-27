@@ -22,7 +22,6 @@ function timestampUrl(videoId, seconds) {
 
 function AnswerText({ text, videoId }) {
 
-  // Find timestamps like [02:15]
   const parts = text.split(/(\[\d{2}:\d{2}\])/g);
 
   return (
@@ -32,20 +31,16 @@ function AnswerText({ text, videoId }) {
 
         const match = part.match(/^\[(\d{2}):(\d{2})\]$/);
 
-        // If this part is not a timestamp, display normal text
         if (!match) {
 
           return <span key={index}>{part}</span>;
 
         }
 
-        // Convert MM:SS into seconds
         const seconds =
           Number(match[1]) * 60 +
           Number(match[2]);
 
-
-        // Display timestamp as clickable link
         return (
 
           <a
@@ -109,7 +104,6 @@ export default function App() {
 
     setVideoId(null);
 
-
     try {
 
       const res = await fetch(`${API}/load`, {
@@ -126,9 +120,7 @@ export default function App() {
 
       });
 
-
       const data = await res.json();
-
 
       if (!res.ok) {
 
@@ -137,7 +129,6 @@ export default function App() {
         );
 
       }
-
 
       setVideoId(data.video_id);
 
@@ -168,8 +159,6 @@ export default function App() {
 
     if (!q || !videoId || asking) return;
 
-
-    // Display user question
     setMessages((current) => [
 
       ...current,
@@ -181,11 +170,9 @@ export default function App() {
 
     ]);
 
-
     setQuestion("");
 
     setAsking(true);
-
 
     try {
 
@@ -207,9 +194,7 @@ export default function App() {
 
       });
 
-
       const data = await res.json();
-
 
       if (!res.ok) {
 
@@ -219,8 +204,6 @@ export default function App() {
 
       }
 
-
-      // Display answer and retrieved sources
       setMessages((current) => [
 
         ...current,
@@ -230,14 +213,15 @@ export default function App() {
 
           text: data.answer,
 
-          sources: data.sources || []
+          sources: data.sources || [],
+
+          timestampMode: data.timestamp_mode || false
 
         }
 
       ]);
 
     }
-
 
     catch (e) {
 
@@ -250,14 +234,15 @@ export default function App() {
 
           text: `Error: ${e.message}`,
 
-          sources: []
+          sources: [],
+
+          timestampMode: false
 
         }
 
       ]);
 
     }
-
 
     finally {
 
@@ -309,7 +294,6 @@ export default function App() {
           onChange={(e) => setVideo(e.target.value)}
 
         />
-
 
         <button
           onClick={loadVideo}
@@ -420,9 +404,10 @@ export default function App() {
             </div>
 
 
-            {/* RETRIEVED SOURCES */}
+            {/* SHOW SOURCES ONLY FOR TIMESTAMP QUESTIONS */}
 
             {message.role === "bot" &&
+              message.timestampMode &&
               message.sources?.length > 0 && (
 
                 <div
@@ -434,9 +419,8 @@ export default function App() {
                 >
 
                   <strong>
-                    Sources from this video
+                    Relevant moments in this video
                   </strong>
-
 
                   {message.sources.map((source, sourceIndex) => (
 
@@ -480,20 +464,6 @@ export default function App() {
                         {source.timestamp} ↗
 
                       </a>
-
-
-                      {/* SOURCE TRANSCRIPT TEXT */}
-
-                      <div
-                        style={{
-                          marginTop: 4,
-                          color: "#475569"
-                        }}
-                      >
-
-                        {source.text}
-
-                      </div>
 
                     </div>
 
@@ -548,7 +518,6 @@ export default function App() {
           }
 
         />
-
 
         <button
 
