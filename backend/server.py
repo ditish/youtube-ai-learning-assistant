@@ -503,7 +503,67 @@ SUPPORTED_IDS: NONE
 
     return citations
 
-   
+
+def generate_follow_up_questions(question, answer):
+    """
+    Generate three relevant follow-up questions
+    based on the user's question and chatbot answer.
+    """
+
+    prompt = f"""
+You are a helpful YouTube learning assistant.
+
+USER QUESTION:
+{question}
+
+CHATBOT ANSWER:
+{answer}
+
+TASK:
+Generate exactly 3 useful follow-up questions
+that help the user explore the video topic further.
+
+RULES:
+1. Questions must be relevant to the answer.
+2. Questions must be answerable using the video transcript.
+3. Avoid repeating the original question.
+4. Keep questions short and clear.
+5. Return only the questions, one per line.
+6. Do not include explanations.
+
+OUTPUT FORMAT:
+1. First question?
+2. Second question?
+3. Third question?
+"""
+
+    try:
+        response = llm.invoke(prompt).content
+
+        questions = []
+
+        for line in response.splitlines():
+
+            cleaned = re.sub(
+                r"^\s*(?:\d+[.)]\s*|[-*]\s*)",
+                "",
+                line
+            ).strip()
+
+            cleaned = cleaned.strip('"').strip("'")
+
+            if cleaned and "?" in cleaned:
+                questions.append(cleaned)
+
+            if len(questions) == 3:
+                break
+
+        return questions
+
+    except Exception as e:
+        print("Follow-up generation error:", e)
+        return []
+  
 
 
 # --------------------------------------------------
@@ -836,6 +896,11 @@ Answer naturally using relevant transcript information.
     int(citation["seconds"])
     for citation in citations
 }
+    # Generate suggested follow-up questions
+    follow_up_questions = generate_follow_up_questions(
+     req.question,
+     answer
+)
 
     sources = [
     source
@@ -847,7 +912,8 @@ Answer naturally using relevant transcript information.
     "answer": answer,
     "sources": sources,
     "citations": citations,
-    "timestamp_mode": timestamp_mode
+    "timestamp_mode": timestamp_mode,
+    "follow_up_questions": follow_up_questions
 }
 
 

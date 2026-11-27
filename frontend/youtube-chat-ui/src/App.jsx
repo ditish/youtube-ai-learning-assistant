@@ -153,108 +153,83 @@ export default function App() {
   // 5. ASK QUESTION
   // ------------------------------------------------
 
-  const ask = async () => {
 
-    const q = question.trim();
+const ask = async (suggestedQuestion) => {
+
+    // Use the suggested question only if it is a string.
+    // Otherwise, use the input field.
+    const q = (
+      typeof suggestedQuestion === "string"
+        ? suggestedQuestion
+        : question
+    ).trim();
 
     if (!q || !videoId || asking) return;
 
     setMessages((current) => [
-
       ...current,
-
       {
         role: "user",
         text: q
       }
-
     ]);
 
     setQuestion("");
-
     setAsking(true);
 
     try {
 
       const res = await fetch(`${API}/ask`, {
-
         method: "POST",
-
         headers: {
           "Content-Type": "application/json"
         },
-
         body: JSON.stringify({
-
           video_id: videoId,
-
           question: q
-
         }),
-
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-
         throw new Error(
           data.detail || "Request failed"
         );
-
       }
 
       setMessages((current) => [
-
         ...current,
-
         {
           role: "bot",
-
           text: data.answer,
-
           sources: data.sources || [],
-
           citations: data.citations || [],
-
-          timestampMode: data.timestamp_mode || false
-
+          timestampMode: data.timestamp_mode || false,
+          followUpQuestions: data.follow_up_questions || []
         }
-
       ]);
 
-    }
-
-    catch (e) {
+    } catch (e) {
 
       setMessages((current) => [
-
         ...current,
-
         {
           role: "bot",
-
           text: `Error: ${e.message}`,
-
           sources: [],
-
           citations: [],
-
-          timestampMode: false
-
+          timestampMode: false,
+          followUpQuestions: []
         }
-
       ]);
 
-    }
-
-    finally {
-
+    } finally {
       setAsking(false);
-
     }
 
-  };
+};
+
 
 
   // ------------------------------------------------
@@ -548,7 +523,59 @@ export default function App() {
 
     </div>
 
+              )}
+            
+{/* SHOW FOLLOW-UP QUESTIONS */}
+
+{message.role === "bot" &&
+  message.followUpQuestions?.length > 0 && (
+
+    <div
+      style={{
+        marginTop: 14,
+        textAlign: "left",
+        fontSize: 14
+      }}
+    >
+
+      <strong>Suggested follow-up questions</strong>
+
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: 8,
+          marginTop: 8
+        }}
+      >
+
+        {message.followUpQuestions.map((suggestion, suggestionIndex) => (
+
+          <button
+            key={suggestionIndex}
+            onClick={() => ask(suggestion)}
+            style={{
+              padding: "10px 12px",
+              textAlign: "left",
+              background: "#fff",
+              border: "1px solid #d1d5db",
+              borderRadius: 8,
+              cursor: "pointer",
+              color: "#2563eb",
+              fontSize: 14
+            }}
+          >
+            {suggestion} →
+          </button>
+
+        ))}
+
+      </div>
+
+    </div>
+
   )}
+
 
 
           </div>
