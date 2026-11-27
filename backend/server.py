@@ -364,6 +364,145 @@ RELEVANT_IDS: NONE
     return sources
 
 
+
+def verify_answer_citations(question, answer, docs):
+    """
+    Find individual timestamped transcript segments
+    that directly support the generated answer.
+    """
+
+    candidates = []
+    seen_passages = set()
+
+    # Extract individual timestamped transcript segments
+    for doc in docs:
+
+        matches = re.finditer(
+            r"\[(\d{2}):(\d{2})\]\s*([^\n]+)",
+            doc.page_content
+        )
+
+        for match in matches:
+
+            minutes = int(match.group(1))
+            seconds = int(match.group(2))
+            passage_seconds = minutes * 60 + seconds
+
+            passage_text = match.group(3).strip()
+
+            if not passage_text:
+                continue
+
+            # Avoid duplicate segments caused by chunk overlap
+            passage_key = (passage_seconds, passage_text)
+
+            if passage_key in seen_passages:
+                continue
+
+            seen_passages.add(passage_key)
+
+            candidates.append({
+                "id": len(candidates),
+                "seconds": passage_seconds,
+                "timestamp": seconds_to_timestamp(passage_seconds),
+                "text": passage_text
+            })
+
+            # Keep the verification prompt manageable
+            if len(candidates) >= 40:
+                break
+
+        if len(candidates) >= 40:
+            break
+
+    if not candidates:
+        return []
+
+    # Prepare transcript segments for verification
+    candidate_context = ""
+
+    for candidate in candidates:
+
+        candidate_context += f"""
+PASSAGE ID: {candidate['id']}
+TIMESTAMP: {candidate['timestamp']}
+TRANSCRIPT:
+{candidate['text']}
+
+-------------------------
+"""
+
+    verification_prompt = f"""
+You are a source citation verifier for a YouTube learning assistant.
+
+USER QUESTION:
+{question}
+
+GENERATED ANSWER:
+{answer}
+
+TIMESTAMPED TRANSCRIPT SEGMENTS:
+{candidate_context}
+
+TASK:
+Identify which individual transcript segments directly support
+important factual statements in the generated answer.
+
+RULES:
+1. Select only segments that provide actual evidence for the answer.
+2. A segment must directly support at least one important statement.
+3. Do not select merely related or irrelevant segments.
+4. Do not invent passage IDs.
+5. Select at most 3 supporting segments.
+6. If no segment supports the answer, return NONE.
+
+Return ONLY this format:
+
+SUPPORTED_IDS: 0, 2
+
+If no segment supports the answer, return:
+
+SUPPORTED_IDS: NONE
+"""
+
+    response = llm.invoke(verification_prompt).content
+
+    match = re.search(
+        r"SUPPORTED_IDS:\s*(.*)",
+        response,
+        re.IGNORECASE
+    )
+
+    if not match:
+        return []
+
+    result = match.group(1).strip()
+
+    if result.upper() == "NONE":
+        return []
+
+    verified_ids = set(
+        re.findall(r"\d+", result.splitlines()[0])
+    )
+
+    citations = []
+
+    for candidate in candidates:
+
+        if str(candidate["id"]) not in verified_ids:
+            continue
+
+        citations.append({
+            "seconds": candidate["seconds"],
+            "timestamp": candidate["timestamp"],
+            "text": candidate["text"][:350]
+        })
+
+        if len(citations) >= 3:
+            break
+
+    return citations
+
    
 
 
@@ -683,9 +822,31 @@ Answer naturally using relevant transcript information.
     else:
      sources = []
 
+    # Verify transcript passages supporting the answer
+    citations = verify_answer_citations(
+     req.question,
+     answer,
+     docs
+)
+
+# Remove relevant-moment timestamps that are already
+# displayed as supporting citations.
+
+    citation_times = {
+    int(citation["seconds"])
+    for citation in citations
+}
+
+    sources = [
+    source
+    for source in sources
+    if int(source["seconds"]) not in citation_times
+]
+
     return {
     "answer": answer,
     "sources": sources,
+    "citations": citations,
     "timestamp_mode": timestamp_mode
 }
 

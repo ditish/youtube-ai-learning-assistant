@@ -215,6 +215,8 @@ export default function App() {
 
           sources: data.sources || [],
 
+          citations: data.citations || [],
+
           timestampMode: data.timestamp_mode || false
 
         }
@@ -235,6 +237,8 @@ export default function App() {
           text: `Error: ${e.message}`,
 
           sources: [],
+
+          citations: [],
 
           timestampMode: false
 
@@ -472,6 +476,80 @@ export default function App() {
                 </div>
 
               )}
+            
+
+{/* SHOW TRANSCRIPT CITATIONS SUPPORTING THE ANSWER */}
+
+{message.role === "bot" &&
+  message.citations?.length > 0 && (
+
+    <div
+      style={{
+        marginTop: 12,
+        textAlign: "left",
+        fontSize: 14
+      }}
+    >
+
+      <strong>
+        Sources supporting this answer
+      </strong>
+
+      {message.citations.map((citation, citationIndex) => (
+
+        <div
+          key={`${citation.seconds}-${citationIndex}`}
+          style={{
+            marginTop: 8,
+            padding: "10px 12px",
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
+            borderRadius: 8
+          }}
+        >
+
+          <div
+            style={{
+              fontWeight: 600,
+              marginBottom: 5
+            }}
+          >
+            Source {citationIndex + 1}
+          </div>
+
+          <div
+            style={{
+              color: "#475569",
+              lineHeight: 1.5
+            }}
+          >
+            {citation.text}
+          </div>
+
+          <div style={{ marginTop: 8 }}>
+
+            <a
+              href={timestampUrl(
+                videoId,
+                citation.seconds
+              )}
+              target="_blank"
+              rel="noreferrer"
+              className="timestamp-link"
+            >
+              {citation.timestamp} ↗
+            </a>
+
+          </div>
+
+        </div>
+
+      ))}
+
+    </div>
+
+  )}
+
 
           </div>
 
