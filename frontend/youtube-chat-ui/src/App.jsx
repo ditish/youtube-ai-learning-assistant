@@ -88,6 +88,10 @@ export default function App() {
   const [messages, setMessages] = useState([]);
 
   const [generatingPdf, setGeneratingPdf] = useState(false);
+ const [pdfProgress, setPdfProgress] = useState(0);
+const [pdfStage, setPdfStage] = useState("");
+const [pdfProvider, setPdfProvider] = useState("");
+const [pdfEta, setPdfEta] = useState(0);
 
 
   // ------------------------------------------------
@@ -151,12 +155,42 @@ export default function App() {
   };
 
 
+
 const generatePDF = async () => {
   if (!videoId || generatingPdf) return;
 
   setGeneratingPdf(true);
+  setPdfProgress(0);
+  setPdfStage("Starting PDF generation");
+  setPdfProvider("Gemini");
+  setPdfEta(0);
+
+  let progressInterval;
 
   try {
+    // Poll backend progress every second
+    progressInterval = setInterval(async () => {
+      try {
+        const progressRes = await fetch(
+          `${API}/pdf-progress/${videoId}`
+        );
+
+        if (progressRes.ok) {
+          const progressData = await progressRes.json();
+
+          setPdfProgress(progressData.progress || 0);
+          setPdfStage(progressData.stage || "");
+          setPdfProvider(progressData.provider || "");
+          setPdfEta(
+            progressData.estimated_seconds_remaining || 0
+          );
+        }
+      } catch (error) {
+        console.error("Progress polling error:", error);
+      }
+    }, 1000);
+
+    // Request PDF generation
     const res = await fetch(`${API}/generate-pdf`, {
       method: "POST",
       headers: {
@@ -168,25 +202,22 @@ const generatePDF = async () => {
     });
 
     if (!res.ok) {
-  let errorMessage = "PDF generation failed";
+      let errorMessage = "PDF generation failed";
 
-  try {
-    const data = await res.json();
-    errorMessage = data.detail || errorMessage;
-  } catch (error) {
-    console.error("Could not parse backend error response:", error);
-  }
+      try {
+        const data = await res.json();
+        errorMessage = data.detail || errorMessage;
+      } catch (error) {
+        console.error("Could not parse error response:", error);
+      }
 
-  throw new Error(errorMessage);
-}
+      throw new Error(errorMessage);
+    }
 
-    // Read the PDF provider information from backend
     const provider = res.headers.get("X-PDF-Provider");
     const fallback = res.headers.get("X-Gemini-Fallback");
 
-    // Convert response into a downloadable PDF
     const blob = await res.blob();
-
     const url = window.URL.createObjectURL(blob);
 
     const link = document.createElement("a");
@@ -199,11 +230,13 @@ const generatePDF = async () => {
 
     window.URL.revokeObjectURL(url);
 
-    // Inform the user which AI provider generated the PDF
+    setPdfProgress(100);
+    setPdfStage("PDF generation completed");
+
     if (fallback === "quota_exceeded") {
       alert(
         "Gemini free-tier limit exceeded. " +
-        "Your PDF was successfully generated using Ollama instead."
+        "Your PDF was generated using Ollama instead."
       );
     } else {
       alert(
@@ -212,12 +245,15 @@ const generatePDF = async () => {
     }
 
   } catch (error) {
+    setPdfStage("PDF generation failed");
     alert(error.message);
 
   } finally {
+    clearInterval(progressInterval);
     setGeneratingPdf(false);
   }
 };
+
 
 
 
@@ -394,10 +430,65 @@ const ask = async (suggestedQuestion) => {
     >
       {generatingPdf
         ? "Generating Study Notes PDF..."
-        : "Generate Study Notes PDF"}
-    </button>
+              : "Generate Study Notes PDF"}
+            {generatingPdf && (
+  <div style={{ marginTop: "15px", width: "100%" }}>
+
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        marginBottom: "6px",
+        fontSize: "13px",
+      }}
+    >
+      <span>{pdfStage}</span>
+      <strong>{pdfProgress}%</strong>
+    </div>
+
+    <div
+      style={{
+        width: "100%",
+        height: "10px",
+        background: "#e5e7eb",
+        borderRadius: "10px",
+        overflow: "hidden",
+      }}
+    >
+      <div
+        style={{
+          width: `${pdfProgress}%`,
+          height: "100%",
+          background: "#2563eb",
+          borderRadius: "10px",
+          transition: "width 0.5s ease",
+        }}
+      />
+    </div>
+
+    <div
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        marginTop: "7px",
+        fontSize: "12px",
+        color: "#6b7280",
+      }}
+    >
+      <span>Provider: {pdfProvider}</span>
+      <span>
+        {pdfEta > 0
+          ? `Approx. ${pdfEta}s remaining`
+          : "Calculating time..."}
+      </span>
+    </div>
+
   </div>
 )}
+    </button>
+  </div>
+      )}
+      
 
 
       {/* CHAT MESSAGES */}

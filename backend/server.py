@@ -16,6 +16,7 @@ gemini_client = (
 GEMINI_MODEL = "gemini-3.5-flash-lite"
 print("Gemini configured:", gemini_client is not None)
 import re
+import time
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -179,6 +180,8 @@ stores = {}
 
 # video_id -> transcript chunks
 video_chunks = {}
+
+pdf_progress = {}
 
 
 TIMESTAMP_PATTERN = re.compile(
@@ -740,13 +743,26 @@ def build_store(video_id: str):
 
     return store, chunks
 
-def generate_study_notes(chunks):
+def generate_study_notes(chunks,video_id=None):
     """
     Generate structured study notes from the complete
     timestamped YouTube transcript.
     """
 
     chunk_notes = []
+    start_time = time.time()
+    total_batches = len(chunks)
+
+    if video_id:
+        update_pdf_progress(
+            video_id,
+            5,
+            "Starting Ollama fallback",
+            "Ollama",
+            0,
+            total_batches,
+            start_time
+        )
 
     # STEP 1: Process transcript chunks individually
     for index, chunk in enumerate(chunks):
@@ -781,6 +797,24 @@ Return only the notes for this section.
         chunk_notes.append(
             f"SECTION {index + 1}:\n{response}"
         )
+
+        if video_id:
+            completed_batches = index + 1
+
+            progress = 10 + int(
+                (completed_batches / total_batches) * 75
+            )
+
+            update_pdf_progress(
+                video_id,
+                progress,
+                f"Generating notes with Ollama "
+                f"({completed_batches}/{total_batches})",
+                "Ollama",
+                completed_batches,
+                total_batches,
+                start_time
+            )    
 
     # STEP 2: Combine all extracted notes
     combined_notes = "\n\n".join(chunk_notes)
@@ -833,7 +867,16 @@ IMPORTANT RULES:
 7. Return the complete document using Markdown headings
    and bullet points.
 """
-
+    if video_id:
+        update_pdf_progress(
+            video_id,
+            90,
+            "Organizing study notes with Ollama",
+            "Ollama",
+            total_batches,
+            total_batches,
+            start_time
+        )
     final_notes = llm.invoke(final_prompt).content
 
     return final_notes
@@ -991,28 +1034,54 @@ def create_study_notes_pdf(video_id, notes):
 
     return pdf_buffer
 
-def is_gemini_quota_error(error):
+def is_gemini_fallback_error(error):
     error_text = str(error).lower()
 
-    quota_indicators = [
+    fallback_indicators = [
+        # Quota and rate limits
         "429",
         "resource_exhausted",
         "quota exceeded",
         "quota limit",
         "rate limit exceeded",
+
+        # Temporary Gemini availability
+        "503",
+        "unavailable",
+        "high demand",
+
+        # Temporary connection errors
+        "ssl: unexpected_eof_while_reading",
+        "unexpected eof",
+        "connection reset",
+        "connection aborted",
+        "connection error",
+        "timed out",
+        "timeout",
     ]
 
     return any(
         indicator in error_text
-        for indicator in quota_indicators
+        for indicator in fallback_indicators
     )
-def generate_study_notes_gemini(chunks):
+def generate_study_notes_gemini(chunks,video_id):
     batch_size = 4
     batch_summaries = []
 
     total_batches = (
         len(chunks) + batch_size - 1
     ) // batch_size
+    start_time = time.time()
+
+    update_pdf_progress(
+      video_id,
+     5,
+    "Starting Gemini generation",
+    "Gemini",
+    0,
+    total_batches,
+    start_time
+)
 
     for start in range(0, len(chunks), batch_size):
         batch = chunks[start:start + batch_size]
@@ -1022,6 +1091,7 @@ def generate_study_notes_gemini(chunks):
         )
 
         batch_number = start // batch_size + 1
+
 
         prompt = f"""
 You are an expert educational note-making assistant.
@@ -1067,6 +1137,20 @@ Return well-organized notes in Markdown.
             f"Processed batch {batch_number}/{total_batches}"
         )
 
+    progress = 10 + int(
+     (batch_number / total_batches) * 75
+    )
+
+    update_pdf_progress(
+        video_id,
+        progress,
+        f"Generating notes with Gemini ({batch_number}/{total_batches})",
+        "Gemini",
+        batch_number,
+        total_batches,
+        start_time
+    )
+
     combined_notes = "\n\n".join(batch_summaries)
 
     final_prompt = f"""
@@ -1100,7 +1184,15 @@ RULES:
 - Avoid unnecessary repetition.
 - Use clear Markdown headings and bullet points.
 """
-
+    update_pdf_progress(
+        video_id,
+        90,
+        "Organizing study notes with Gemini",
+        "Gemini",
+        total_batches,
+        total_batches,
+        start_time
+    )
     final_response = gemini_client.models.generate_content(
         model=GEMINI_MODEL,
         contents=final_prompt
@@ -1112,6 +1204,44 @@ RULES:
     print("Gemini study notes completed.")
 
     return final_response.text.strip()
+
+def update_pdf_progress(
+    video_id,
+    progress,
+    stage,
+    provider,
+    completed_batches=0,
+    total_batches=0,
+    start_time=None
+):
+    remaining_seconds = 0
+
+    if start_time and completed_batches > 0:
+        elapsed = time.time() - start_time
+        remaining_batches = max(
+            0,
+            total_batches - completed_batches
+        )
+
+        # Include one additional step for final note consolidation
+        remaining_steps = remaining_batches + 1
+
+        average_batch_time = elapsed / completed_batches
+
+        remaining_seconds = int(
+        average_batch_time * remaining_steps
+        )
+
+    pdf_progress[video_id] = {
+        "progress": min(100, max(0, int(progress))),
+        "stage": stage,
+        "provider": provider,
+        "completed_batches": completed_batches,
+        "total_batches": total_batches,
+        "estimated_seconds_remaining": remaining_seconds,
+        "completed": progress >= 100
+    }
+
 
 # --------------------------------------------------
 # 12. REQUEST MODELS
@@ -1351,12 +1481,22 @@ def generate_pdf(req: GeneratePDFReq):
 
     try:
         chunks = video_chunks[vid]
+    
+        pdf_progress[vid] = {
+          "progress": 2,
+          "stage": "Starting PDF generation",
+          "provider": "Gemini",
+          "completed_batches": 0,
+          "total_batches": 0,
+          "estimated_seconds_remaining": 0,
+          "completed": False
+           }
 
         # Try Gemini first
         try:
             print("Generating PDF using Gemini...")
 
-            notes = generate_study_notes_gemini(chunks)
+            notes = generate_study_notes_gemini(chunks,vid)
 
             provider = "Gemini"
             fallback = "none"
@@ -1364,20 +1504,28 @@ def generate_pdf(req: GeneratePDFReq):
         except Exception as gemini_error:
 
             # Use Ollama only when Gemini quota is exceeded
-            if is_gemini_quota_error(gemini_error):
+            if is_gemini_fallback_error(gemini_error):
 
                 print(
-                    "Gemini quota exceeded. "
-                    "Switching to Ollama..."
+                 f"Gemini temporarily unavailable or limit reached: {gemini_error}"
+                )
+                print("Switching to Ollama...")
+                update_pdf_progress(
+                   vid,
+                       5,
+                       "Gemini quota exceeded. Switching to Ollama...",
+                       "Ollama"
                 )
 
-                notes = generate_study_notes(chunks)
+                notes = generate_study_notes(chunks,vid)
 
                 provider = "Ollama"
                 fallback = "quota_exceeded"
 
             else:
                 print("Gemini PDF generation error:", gemini_error)
+
+                pdf_progress[vid]["stage"] = "PDF generation failed"
 
                 raise HTTPException(
                     500,
@@ -1390,7 +1538,19 @@ def generate_pdf(req: GeneratePDFReq):
                 500,
                 "Could not generate study notes."
             )
-
+        update_pdf_progress(
+             vid,
+              95,
+              "Creating downloadable PDF",
+              provider
+          )
+        update_pdf_progress(
+             vid,
+              100,
+              "PDF generation completed",
+              provider
+          )
+          
         pdf_buffer = create_study_notes_pdf(vid, notes)
 
         return StreamingResponse(
@@ -1411,11 +1571,27 @@ def generate_pdf(req: GeneratePDFReq):
     except Exception as e:
         print("PDF generation error:", e)
 
+        if vid in pdf_progress:
+         pdf_progress[vid]["stage"] = "PDF generation failed"
+         pdf_progress[vid]["completed"] = False
+
         raise HTTPException(
             500,
             "An error occurred while generating the study notes PDF."
         )
+@app.get("/pdf-progress/{video_id}")
+def get_pdf_progress(video_id: str):
 
+    if not re.fullmatch(r"[A-Za-z0-9_-]{11}", video_id):
+        raise HTTPException(400, "Invalid YouTube video ID.")
+
+    if video_id not in pdf_progress:
+        raise HTTPException(
+            404,
+            "No PDF generation progress found."
+        )
+
+    return pdf_progress[video_id]
 
 # --------------------------------------------------
 # 15. HEALTH CHECK
