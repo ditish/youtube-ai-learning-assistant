@@ -1,4 +1,20 @@
+import os
+from dotenv import load_dotenv
+from google import genai
+# Load environment variables from backend/.env
+load_dotenv()
 
+# Gemini configuration (used only for PDF generation)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+gemini_client = (
+    genai.Client(api_key=GEMINI_API_KEY)
+    if GEMINI_API_KEY
+    else None
+)
+
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+print("Gemini configured:", gemini_client is not None)
 import re
 
 from fastapi import FastAPI, HTTPException
@@ -15,6 +31,23 @@ from langchain_ollama import OllamaEmbeddings, ChatOllama
 from langchain_community.vectorstores import FAISS
 from langchain_core.prompts import PromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from io import BytesIO
+from html import escape
+
+from fastapi.responses import StreamingResponse
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from reportlab.platypus import (
+    SimpleDocTemplate,
+    Paragraph,
+    Spacer,
+    PageBreak,
+)
+
 
 
 # --------------------------------------------------
@@ -28,6 +61,10 @@ app.add_middleware(
     allow_origins=["http://localhost:5173"],
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=[
+    "X-PDF-Provider",
+    "X-Gemini-Fallback"
+],
 )
 
 
@@ -703,6 +740,378 @@ def build_store(video_id: str):
 
     return store, chunks
 
+def generate_study_notes(chunks):
+    """
+    Generate structured study notes from the complete
+    timestamped YouTube transcript.
+    """
+
+    chunk_notes = []
+
+    # STEP 1: Process transcript chunks individually
+    for index, chunk in enumerate(chunks):
+
+        transcript_text = chunk.page_content
+
+        prompt = f"""
+You are an expert study-notes creator.
+
+Analyze this part of a YouTube video transcript.
+
+TRANSCRIPT:
+{transcript_text}
+
+TASK:
+Extract the important information from this transcript section.
+
+RULES:
+1. Include important concepts and explanations.
+2. Preserve examples given by the speaker.
+3. Include important definitions.
+4. Preserve timestamps when available.
+5. Do not add information that is not in the transcript.
+6. Avoid unnecessary repetition.
+7. Keep the notes concise but informative.
+
+Return only the notes for this section.
+"""
+
+        response = llm.invoke(prompt).content
+
+        chunk_notes.append(
+            f"SECTION {index + 1}:\n{response}"
+        )
+
+    # STEP 2: Combine all extracted notes
+    combined_notes = "\n\n".join(chunk_notes)
+
+    final_prompt = f"""
+You are an expert educational content creator.
+
+Create a complete study document using the following
+notes extracted from a YouTube video.
+
+EXTRACTED VIDEO NOTES:
+{combined_notes}
+
+Create exactly these four main sections:
+
+# Introduction
+
+Explain the overall subject, purpose and main ideas
+of the video.
+
+# Important Topics
+
+Identify the major topics discussed in the video.
+
+For each topic:
+- Give a clear topic heading.
+- Explain its main idea.
+- Include its timestamp when available.
+
+# Detailed Notes
+
+Provide organized, detailed notes covering the
+important concepts, definitions, examples and
+explanations discussed in the video.
+
+Use subheadings and bullet points where appropriate.
+
+# Video Summary
+
+Provide a complete summary of the video and its
+main lessons or conclusions.
+
+IMPORTANT RULES:
+1. Use only information from the supplied video notes.
+2. Do not invent facts, examples or timestamps.
+3. Avoid repeating the same information unnecessarily.
+4. Use simple, clear educational language.
+5. Make the document useful for exam preparation.
+6. Preserve relevant timestamps.
+7. Return the complete document using Markdown headings
+   and bullet points.
+"""
+
+    final_notes = llm.invoke(final_prompt).content
+
+    return final_notes
+
+def create_study_notes_pdf(video_id, notes):
+
+    pdf_buffer = BytesIO()
+
+    document = SimpleDocTemplate(
+        pdf_buffer,
+        pagesize=A4,
+        rightMargin=0.65 * inch,
+        leftMargin=0.65 * inch,
+        topMargin=0.7 * inch,
+        bottomMargin=0.7 * inch,
+        title="YouTube Video Study Notes"
+    )
+
+    styles = getSampleStyleSheet()
+
+    title_style = ParagraphStyle(
+        "CustomTitle",
+        parent=styles["Title"],
+        fontSize=22,
+        leading=28,
+        alignment=TA_CENTER,
+        textColor=colors.HexColor("#1e3a8a"),
+        spaceAfter=18
+    )
+
+    heading_style = ParagraphStyle(
+        "CustomHeading",
+        parent=styles["Heading1"],
+        fontSize=16,
+        leading=21,
+        textColor=colors.HexColor("#1e40af"),
+        spaceBefore=16,
+        spaceAfter=9
+    )
+
+    subheading_style = ParagraphStyle(
+        "CustomSubheading",
+        parent=styles["Heading2"],
+        fontSize=12,
+        leading=16,
+        textColor=colors.HexColor("#334155"),
+        spaceBefore=10,
+        spaceAfter=5
+    )
+
+    body_style = ParagraphStyle(
+        "CustomBody",
+        parent=styles["BodyText"],
+        fontSize=10,
+        leading=15,
+        spaceAfter=7
+    )
+
+    story = []
+
+    story.append(
+        Paragraph(
+            "YouTube Video Study Notes",
+            title_style
+        )
+    )
+
+    story.append(
+        Paragraph(
+            f"Video ID: {escape(video_id)}",
+            body_style
+        )
+    )
+
+    story.append(Spacer(1, 15))
+
+    # Convert generated Markdown into PDF elements
+    for line in notes.splitlines():
+
+        line = line.strip()
+
+        if not line:
+            story.append(Spacer(1, 5))
+            continue
+
+        if line.startswith("# "):
+
+            heading = escape(line[2:])
+
+            story.append(
+                Paragraph(heading, heading_style)
+            )
+
+        elif line.startswith("## "):
+
+            heading = escape(line[3:])
+
+            story.append(
+                Paragraph(heading, subheading_style)
+            )
+
+        elif line.startswith("- ") or line.startswith("* "):
+
+            content = escape(line[2:])
+
+            story.append(
+                Paragraph(
+                    f"&bull; {content}",
+                    body_style
+                )
+            )
+
+        elif re.match(r"^\d+[.)]\s+", line):
+
+            content = escape(line)
+
+            story.append(
+                Paragraph(content, body_style)
+            )
+
+        else:
+
+            content = escape(line)
+
+            story.append(
+                Paragraph(content, body_style)
+            )
+
+    # Add page numbers
+    def add_page_number(canvas, doc):
+
+        canvas.saveState()
+
+        canvas.setFont("Helvetica", 9)
+
+        canvas.setFillColor(
+            colors.HexColor("#64748b")
+        )
+
+        canvas.drawRightString(
+            A4[0] - 0.65 * inch,
+            0.4 * inch,
+            f"Page {doc.page}"
+        )
+
+        canvas.restoreState()
+
+    document.build(
+        story,
+        onFirstPage=add_page_number,
+        onLaterPages=add_page_number
+    )
+
+    pdf_buffer.seek(0)
+
+    return pdf_buffer
+
+def is_gemini_quota_error(error):
+    error_text = str(error).lower()
+
+    quota_indicators = [
+        "429",
+        "resource_exhausted",
+        "quota exceeded",
+        "quota limit",
+        "rate limit exceeded",
+    ]
+
+    return any(
+        indicator in error_text
+        for indicator in quota_indicators
+    )
+def generate_study_notes_gemini(chunks):
+    batch_size = 4
+    batch_summaries = []
+
+    total_batches = (
+        len(chunks) + batch_size - 1
+    ) // batch_size
+
+    for start in range(0, len(chunks), batch_size):
+        batch = chunks[start:start + batch_size]
+
+        batch_text = "\n\n".join(
+            chunk.page_content for chunk in batch
+        )
+
+        batch_number = start // batch_size + 1
+
+        prompt = f"""
+You are an expert educational note-making assistant.
+
+Analyze the following YouTube transcript batch.
+
+TRANSCRIPT:
+{batch_text}
+
+TASK:
+Extract useful educational information from this transcript.
+
+Include:
+1. Important topics and their timestamps.
+2. Detailed explanations of the concepts.
+3. Definitions and examples mentioned.
+4. Important facts and key points.
+
+RULES:
+- Use only information from the transcript.
+- Do not invent information.
+- Preserve timestamps in [MM:SS] format.
+- Organize the output clearly.
+- Do not omit important concepts.
+
+Return well-organized notes in Markdown.
+"""
+
+        response = gemini_client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=prompt
+        )
+
+        if not response.text:
+            raise Exception("Gemini returned an empty response.")
+
+        batch_summaries.append(
+            f"SECTION {batch_number}\n{response.text.strip()}"
+        )
+
+        print(
+            f"Gemini PDF generation: "
+            f"Processed batch {batch_number}/{total_batches}"
+        )
+
+    combined_notes = "\n\n".join(batch_summaries)
+
+    final_prompt = f"""
+You are an expert educational note organizer.
+
+Organize the following transcript analysis into a complete
+YouTube study-notes document.
+
+NOTES:
+{combined_notes}
+
+Use these four main sections:
+
+# 1. Introduction
+Explain what the video is about.
+
+# 2. Important Topics
+List the major topics and their timestamps.
+
+# 3. Detailed Notes
+Explain each topic clearly, including definitions,
+examples, and important points.
+
+# 4. Video Summary
+Provide a concise summary of the entire video.
+
+RULES:
+- Use only the supplied notes.
+- Do not invent facts or examples.
+- Preserve available timestamps.
+- Avoid unnecessary repetition.
+- Use clear Markdown headings and bullet points.
+"""
+
+    final_response = gemini_client.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=final_prompt
+    )
+
+    if not final_response.text:
+        raise Exception("Gemini returned empty final study notes.")
+
+    print("Gemini study notes completed.")
+
+    return final_response.text.strip()
 
 # --------------------------------------------------
 # 12. REQUEST MODELS
@@ -717,6 +1126,11 @@ class AskReq(BaseModel):
 
     video_id: str
     question: str
+
+
+class GeneratePDFReq(BaseModel):
+    video_id: str
+
 
 
 # --------------------------------------------------
@@ -915,6 +1329,92 @@ Answer naturally using relevant transcript information.
     "timestamp_mode": timestamp_mode,
     "follow_up_questions": follow_up_questions
 }
+
+@app.post("/generate-pdf")
+def generate_pdf(req: GeneratePDFReq):
+    vid = req.video_id
+
+    if not re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):
+        raise HTTPException(400, "Invalid YouTube video ID.")
+
+    if vid not in video_chunks:
+        raise HTTPException(
+            404,
+            "Please load the YouTube video before generating PDF."
+        )
+
+    if gemini_client is None:
+        raise HTTPException(
+            500,
+            "Gemini API key is not configured."
+        )
+
+    try:
+        chunks = video_chunks[vid]
+
+        # Try Gemini first
+        try:
+            print("Generating PDF using Gemini...")
+
+            notes = generate_study_notes_gemini(chunks)
+
+            provider = "Gemini"
+            fallback = "none"
+
+        except Exception as gemini_error:
+
+            # Use Ollama only when Gemini quota is exceeded
+            if is_gemini_quota_error(gemini_error):
+
+                print(
+                    "Gemini quota exceeded. "
+                    "Switching to Ollama..."
+                )
+
+                notes = generate_study_notes(chunks)
+
+                provider = "Ollama"
+                fallback = "quota_exceeded"
+
+            else:
+                print("Gemini PDF generation error:", gemini_error)
+
+                raise HTTPException(
+                    500,
+                    "Gemini PDF generation failed. "
+                    "Please check your Gemini API configuration."
+                )
+
+        if not notes or not notes.strip():
+            raise HTTPException(
+                500,
+                "Could not generate study notes."
+            )
+
+        pdf_buffer = create_study_notes_pdf(vid, notes)
+
+        return StreamingResponse(
+            pdf_buffer,
+            media_type="application/pdf",
+            headers={
+                "Content-Disposition": (
+                    f'attachment; filename="youtube_study_notes_{vid}.pdf"'
+                ),
+                "X-PDF-Provider": provider,
+                "X-Gemini-Fallback": fallback,
+            }
+        )
+
+    except HTTPException:
+        raise
+
+    except Exception as e:
+        print("PDF generation error:", e)
+
+        raise HTTPException(
+            500,
+            "An error occurred while generating the study notes PDF."
+        )
 
 
 # --------------------------------------------------

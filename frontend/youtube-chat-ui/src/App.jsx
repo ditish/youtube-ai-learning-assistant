@@ -87,6 +87,8 @@ export default function App() {
 
   const [messages, setMessages] = useState([]);
 
+  const [generatingPdf, setGeneratingPdf] = useState(false);
+
 
   // ------------------------------------------------
   // 4. LOAD YOUTUBE VIDEO
@@ -147,6 +149,76 @@ export default function App() {
     }
 
   };
+
+
+const generatePDF = async () => {
+  if (!videoId || generatingPdf) return;
+
+  setGeneratingPdf(true);
+
+  try {
+    const res = await fetch(`${API}/generate-pdf`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        video_id: videoId,
+      }),
+    });
+
+    if (!res.ok) {
+  let errorMessage = "PDF generation failed";
+
+  try {
+    const data = await res.json();
+    errorMessage = data.detail || errorMessage;
+  } catch (error) {
+    console.error("Could not parse backend error response:", error);
+  }
+
+  throw new Error(errorMessage);
+}
+
+    // Read the PDF provider information from backend
+    const provider = res.headers.get("X-PDF-Provider");
+    const fallback = res.headers.get("X-Gemini-Fallback");
+
+    // Convert response into a downloadable PDF
+    const blob = await res.blob();
+
+    const url = window.URL.createObjectURL(blob);
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `youtube_study_notes_${videoId}.pdf`;
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    window.URL.revokeObjectURL(url);
+
+    // Inform the user which AI provider generated the PDF
+    if (fallback === "quota_exceeded") {
+      alert(
+        "Gemini free-tier limit exceeded. " +
+        "Your PDF was successfully generated using Ollama instead."
+      );
+    } else {
+      alert(
+        `Your study notes PDF was generated using ${provider || "AI"}.`
+      );
+    }
+
+  } catch (error) {
+    alert(error.message);
+
+  } finally {
+    setGeneratingPdf(false);
+  }
+};
+
 
 
   // ------------------------------------------------
@@ -300,12 +372,32 @@ const ask = async (suggestedQuestion) => {
       {/* VIDEO STATUS */}
 
       {videoId && (
+  <div>
+    <p style={{ color: "green" }}>
+      Video ready: {videoId}
+    </p>
 
-        <p style={{ color: "green" }}>
-          Video ready: {videoId}
-        </p>
-
-      )}
+    <button
+      onClick={generatePDF}
+      disabled={!videoId || generatingPdf}
+      style={{
+        padding: "10px 16px",
+        marginTop: "12px",
+        background: generatingPdf ? "#9ca3af" : "#2563eb",
+        color: "white",
+        border: "none",
+        borderRadius: "8px",
+        cursor: generatingPdf ? "not-allowed" : "pointer",
+        fontSize: "14px",
+        fontWeight: "600",
+      }}
+    >
+      {generatingPdf
+        ? "Generating Study Notes PDF..."
+        : "Generate Study Notes PDF"}
+    </button>
+  </div>
+)}
 
 
       {/* CHAT MESSAGES */}
