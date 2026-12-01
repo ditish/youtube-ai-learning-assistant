@@ -6,7 +6,7 @@ from fastapi.responses import StreamingResponse
 from langchain_core.output_parsers import StrOutputParser
 
 from config import embeddings, llm, gemini_client, GEMINI_MODEL, prompt
-from state import stores, video_chunks, pdf_progress
+from state import stores, video_chunks, pdf_progress,video_metadata
 from schemas import LoadReq, AskReq, GeneratePDFReq
 from utils import extract_video_id, clean_answer
 from retrieval_service import build_store, select_representative_chunks, TIMESTAMP_PATTERN
@@ -86,6 +86,19 @@ def ask(req: AskReq):
         context_parts.append(content.strip())
     clean_context = "\\n\\n".join(context_parts)
 
+    # Get video metadata
+    metadata = video_metadata.get(req.video_id, {})
+
+    metadata_context = f"""
+VIDEO METADATA (supplementary information):
+
+Title: {metadata.get("title", "")}
+Channel: {metadata.get("channel", "")}
+Description: {metadata.get("description", "")}
+Upload date: {metadata.get("upload_date", "")}
+Tags: {", ".join(metadata.get("tags", []))}
+"""
+
     if timestamp_mode:
         timestamp_instruction = """
 The user wants to locate a specific event, example, discussion, explanation, or moment in the video.
@@ -107,6 +120,7 @@ Answer naturally using relevant transcript information.
     answer = chain.invoke({
         "context": clean_context,
         "question": req.question,
+        "metadata_context": metadata_context,
         "timestamp_instruction": timestamp_instruction,
     })
     answer = clean_answer(answer)

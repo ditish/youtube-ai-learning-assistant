@@ -2,3 +2,4 @@
 stores = {}          # video_id -> FAISS vector store
 video_chunks = {}    # video_id -> transcript chunks
 pdf_progress = {}    # video_id -> PDF progress
+video_metadata = {}

@@ -1,10 +1,13 @@
 """YouTube transcript ingestion, chunking, embedding and FAISS indexing."""
 import re
+import yt_dlp
+import requests
 from fastapi import HTTPException
 from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
 from utils import build_timestamped_transcript
+from state import video_metadata
 
 TIMESTAMP_PATTERN = re.compile(r"\\[(\\d{2}):(\\d{2})\\]")
 
@@ -27,7 +30,85 @@ def select_representative_chunks(chunks, max_chunks=6):
 
     return selected
 
+
+def load_video_metadata(video_id: str):
+
+    url = f"https://www.youtube.com/watch?v={video_id}"
+
+    # First attempt: yt-dlp
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "skip_download": True,
+        "noplaylist": True,
+    }
+
+    try:
+        with yt_dlp.YoutubeDL(options) as ydl:
+            info = ydl.extract_info(url, download=False)
+
+        metadata = {
+            "title": info.get("title") or "",
+            "description": info.get("description") or "",
+            "channel": info.get("channel") or info.get("uploader") or "",
+            "upload_date": info.get("upload_date") or "",
+            "tags": info.get("tags") or [],
+            "chapters": info.get("chapters") or [],
+            "duration": info.get("duration"),
+        }
+
+        print("Metadata loaded successfully using yt-dlp")
+
+        return metadata
+
+    except Exception as e:
+
+        print(f"yt-dlp metadata extraction failed: {e}")
+        print("Trying YouTube oEmbed fallback...")
+
+    # Second attempt: oEmbed
+    try:
+        response = requests.get(
+            "https://www.youtube.com/oembed",
+            params={
+                "url": url,
+                "format": "json"
+            },
+            timeout=10
+        )
+
+        response.raise_for_status()
+
+        data = response.json()
+
+        metadata = {
+            "title": data.get("title") or "",
+            "description": "",
+            "channel": data.get("author_name") or "",
+            "author_url": data.get("author_url") or "",
+            "thumbnail": data.get("thumbnail_url") or "",
+            "upload_date": "",
+            "tags": [],
+            "chapters": [],
+            "duration": None,
+        }
+
+        print("Basic metadata loaded successfully using oEmbed")
+
+        return metadata
+
+    except Exception as e:
+
+        print(f"oEmbed metadata extraction failed: {e}")
+        print("Continuing with transcript loading...")
+
+        return {}
+
+
 def build_store(video_id: str, embeddings):
+      # Load video metadata first
+    metadata = load_video_metadata(video_id)
+    video_metadata[video_id] = metadata
 
     try:
         # Get all transcripts available for this video
@@ -87,7 +168,6 @@ def build_store(video_id: str, embeddings):
             status_code=400,
             detail=f"Could not fetch transcript: {e}"
         )
-
 
     transcript = build_timestamped_transcript(fetched)
 

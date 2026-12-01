@@ -106,6 +106,15 @@ Never include timestamp links in the written answer.
 
 Context:
 {context}
+Supplementary video metadata:
+{metadata_context}
+Rules for using metadata:
+- Use metadata to answer questions about the video's title, channel, description, and general identity.
+- Treat metadata as supplementary information, not as transcript content.
+- Use the transcript as the primary source for questions about what was spoken in the video.
+- Never claim that something was discussed in the video just because it appears in the title, description, or tags.
+- Never generate timestamps from metadata.
+- If the available information does not support an answer, say so clearly.
 
 Question:
 {question}
@@ -115,6 +124,7 @@ Write a complete, helpful, and informative answer:
     input_variables=[
         "context",
         "question",
+        "metadata_context",
         "timestamp_instruction"
     ],
 )
