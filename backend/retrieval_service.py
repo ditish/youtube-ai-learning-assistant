@@ -6,6 +6,7 @@ from fastapi import HTTPException
 from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
+from langchain_community.retrievers import BM25Retriever
 from utils import build_timestamped_transcript
 from state import video_metadata
 
@@ -103,6 +104,55 @@ def load_video_metadata(video_id: str):
         print("Continuing with transcript loading...")
 
         return {}
+
+def hybrid_search(vector_store, bm25_retriever, question, k=6):
+    """
+    Combine FAISS semantic search and BM25 keyword search
+    using Reciprocal Rank Fusion (RRF).
+    """
+
+    # Semantic search
+    vector_docs = vector_store.similarity_search(
+        question,
+        k=k
+    )
+
+    # Keyword search
+    keyword_docs = bm25_retriever.invoke(question)
+
+    # Combine rankings using Reciprocal Rank Fusion.
+    combined = {}
+
+    for docs in (vector_docs, keyword_docs):
+
+        for rank, doc in enumerate(docs, start=1):
+
+            # Identify the original transcript chunk.
+            key = doc.metadata.get("start_index")
+
+            if key is None:
+                key = doc.page_content
+
+            if key not in combined:
+                combined[key] = {
+                    "doc": doc,
+                    "score": 0.0
+                }
+
+            # RRF formula.
+            combined[key]["score"] += 1 / (60 + rank)
+
+    # Sort by combined relevance score.
+    ranked_docs = sorted(
+        combined.values(),
+        key=lambda item: item["score"],
+        reverse=True
+    )
+
+    return [
+        item["doc"]
+        for item in ranked_docs[:k]
+    ]
 
 
 def build_store(video_id: str, embeddings):
@@ -227,5 +277,11 @@ def build_store(video_id: str, embeddings):
         chunks,
         embeddings
     )
+    # Build BM25 keyword index.
+    bm25_retriever = BM25Retriever.from_documents(
+     chunks,
+     k=6
+    )
 
-    return store, chunks
+
+    return store, chunks, bm25_retriever

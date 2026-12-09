@@ -6,10 +6,10 @@ from fastapi.responses import StreamingResponse
 
 
 from config import embeddings
-from state import stores, video_chunks, video_metadata
+from state import stores, bm25_stores,video_chunks, video_metadata
 from schemas import LoadReq, AskReq, GeneratePDFReq
 from utils import extract_video_id
-from retrieval_service import build_store
+from retrieval_service import build_store,hybrid_search
 
 from pdf_service import (
     
@@ -34,9 +34,14 @@ def load_video(req: LoadReq):
         raise HTTPException(400, "Please provide a valid YouTube video ID or URL.")
 
     if vid not in stores:
-        store, chunks = build_store(vid, embeddings)
-        stores[vid] = store
-        video_chunks[vid] = chunks
+     store, chunks, bm25_retriever = build_store(
+        vid,
+        embeddings
+    )
+
+    stores[vid] = store
+    bm25_stores[vid] = bm25_retriever
+    video_chunks[vid] = chunks
 
     return {"video_id": vid, "status": "ready"}
 
@@ -53,8 +58,21 @@ def retrieve(req: AskReq):
     if not question:
         raise HTTPException(400, "Please enter a question.")
 
-    # Retrieve relevant transcript chunks using E5 embeddings.
-    docs = store.similarity_search(question, k=6)
+    # Retrieve relevant transcript chunks using hybrid search.
+    bm25_retriever = bm25_stores.get(req.video_id)
+
+    if bm25_retriever is None:
+        raise HTTPException(
+            500,
+            "BM25 index is missing. Please reload the video."
+        )
+
+    docs = hybrid_search(
+        store,
+        bm25_retriever,
+        question,
+        k=6
+    )
 
     if not docs:
         raise HTTPException(404, "No transcript sections were found.")
