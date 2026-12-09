@@ -10,3 +10,4 @@ class AskReq(BaseModel):
 
 class GeneratePDFReq(BaseModel):
     video_id: str
+    notes: str

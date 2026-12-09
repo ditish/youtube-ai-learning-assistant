@@ -9,7 +9,7 @@ from langchain_community.vectorstores import FAISS
 from utils import build_timestamped_transcript
 from state import video_metadata
 
-TIMESTAMP_PATTERN = re.compile(r"\\[(\\d{2}):(\\d{2})\\]")
+TIMESTAMP_PATTERN = re.compile(r"\[(\d{2}):(\d{2})\]")
 
 def select_representative_chunks(chunks, max_chunks=6):
 
@@ -179,10 +179,18 @@ def build_store(video_id: str, embeddings):
         )
 
     splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=200,
-        add_start_index=True,
-    )
+    chunk_size=1000,
+    chunk_overlap=200,
+    add_start_index=True,
+    separators=[
+        "\n\n",
+        "\n",
+        r"(?<=[.!?।॥])\s+",
+        " ",
+        ""
+    ],
+    is_separator_regex=True
+)
 
     chunks = splitter.create_documents(
         [transcript]
