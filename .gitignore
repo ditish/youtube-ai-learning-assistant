@@ -16,6 +16,7 @@ dist/
 .env
 .env.*
 !.env.example
+backend/.env
 
 # Ollama models
 *.gguf
