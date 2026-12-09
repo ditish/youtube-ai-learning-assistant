@@ -1,5 +1,6 @@
 
 import { timestampUrl } from "../utils/youtube";
+import ReactMarkdown from "react-markdown";
 
 // Extract timestamps and their ranges from the answer.
 function extractTimestamps(text) {
@@ -92,7 +93,7 @@ export default function ChatMessages({
                 lineHeight: 1.6,
               }}
             >
-              {answer}
+              <ReactMarkdown>{answer}</ReactMarkdown>
             </div>
 
             {/* Extracted timestamps */}
