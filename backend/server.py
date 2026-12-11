@@ -4,11 +4,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from reranker_service import rerank_documents
+from uuid import uuid4
+from collections import OrderedDict
 
 
 from config import embeddings
 from state import stores, bm25_stores,video_chunks, video_metadata
-from schemas import LoadReq, AskReq, GeneratePDFReq
+from schemas import LoadReq, AskReq, GeneratePDFReq,  ValidateMomentsReq
 from utils import extract_video_id
 from retrieval_service import build_store,hybrid_search
 
@@ -18,6 +20,10 @@ from pdf_service import (
 )
 
 app = FastAPI()
+# Store the six reranked passages for each retrieval request.
+retrieval_cache = OrderedDict()
+
+MAX_RETRIEVAL_CACHE = 500
 
 app.add_middleware(
     CORSMiddleware,
@@ -99,6 +105,27 @@ def retrieve(req: AskReq):
         doc.page_content for doc in docs
     )
 
+    # Return structured passages for relevant-moment generation.
+    passages = []
+    retrieval_id = str(uuid4())
+    for index, doc in enumerate(docs, start=1):
+        passages.append({
+            "id": index,
+            "text": doc.page_content,
+            "timestamp": doc.metadata.get("timestamp"),
+            "start_seconds": doc.metadata.get("start_seconds")
+        })
+
+    # Store the trusted backend passages.
+    retrieval_cache[retrieval_id] = {
+        "video_id": req.video_id,
+        "passages": passages
+    }
+
+    # Prevent unlimited memory growth.
+    while len(retrieval_cache) > MAX_RETRIEVAL_CACHE:
+        retrieval_cache.popitem(last=False)
+
     metadata = video_metadata.get(req.video_id, {})
 
     metadata_context = f"""
@@ -112,9 +139,78 @@ Tags: {", ".join(metadata.get("tags", []))}
 """
 
     return {
+        "retrieval_id": retrieval_id,
         "context": context,
-        "metadata_context": metadata_context
+        "metadata_context": metadata_context,
+        "passages": passages
     }
+
+@app.post("/validate-moments")
+def validate_moments(req: ValidateMomentsReq):
+
+    # Check whether this retrieval request exists.
+    cached = retrieval_cache.get(req.retrieval_id)
+
+    if cached is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Retrieval session not found. Please ask the question again."
+        )
+
+    # Make sure the retrieval belongs to this video.
+    if cached["video_id"] != req.video_id:
+        raise HTTPException(
+            status_code=400,
+            detail="Retrieval session does not match this video."
+        )
+
+    # Create a trusted lookup using the original backend passages.
+    passage_lookup = {
+        passage["id"]: passage
+        for passage in cached["passages"]
+    }
+
+    validated_moments = []
+    used_ids = set()
+
+    for moment in req.moments:
+
+        # Reject IDs that were not returned by this retrieval.
+        if moment.id not in passage_lookup:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid passage ID: {moment.id}"
+            )
+
+        # Avoid duplicate moments.
+        if moment.id in used_ids:
+            continue
+
+        used_ids.add(moment.id)
+
+        original_passage = passage_lookup[moment.id]
+
+        # A moment without a verified timestamp cannot produce
+        # a reliable clickable video link.
+        if (
+            original_passage["timestamp"] is None
+            or original_passage["start_seconds"] is None
+        ):
+            continue
+
+        validated_moments.append({
+            "id": moment.id,
+            "title": moment.title,
+            "description": moment.description,
+            "timestamp": original_passage["timestamp"],
+            "start_seconds": original_passage["start_seconds"]
+        })
+
+    return {
+        "retrieval_id": req.retrieval_id,
+        "moments": validated_moments
+    }
+
 
 
 @app.get("/pdf-context/{video_id}")

@@ -10,8 +10,7 @@ from langchain_community.retrievers import BM25Retriever
 from utils import build_timestamped_transcript
 from state import video_metadata
 
-TIMESTAMP_PATTERN = re.compile(r"\[(\d{2}):(\d{2})\]")
-
+TIMESTAMP_PATTERN = re.compile(r"\[(\d+):([0-5]\d)\]")
 def select_representative_chunks(chunks, max_chunks=6):
 
     if len(chunks) <= max_chunks:
@@ -247,20 +246,30 @@ def build_store(video_id: str, embeddings):
     )
 
     # Attach timestamp metadata to every chunk.
+    
+    # Attach accurate timestamp metadata to every chunk.
     for chunk in chunks:
-        # Find all timestamps in the chunk.
-        matches = list(
-            TIMESTAMP_PATTERN.finditer(chunk.page_content)
+
+        chunk_start = chunk.metadata.get("start_index", 0)
+
+        # Find the most recent timestamp before the chunk starts.
+        previous_matches = list(
+            TIMESTAMP_PATTERN.finditer(
+                transcript,
+                0,
+                chunk_start
+            )
         )
 
-        if matches:
-            # Use the first timestamp found in the chunk.
-            match = matches[0]
+        if previous_matches:
+            match = previous_matches[-1]
+        else:
+            # If no previous timestamp exists, use the first
+            # timestamp inside the chunk, if available.
+            match = TIMESTAMP_PATTERN.search(chunk.page_content)
 
-            minutes, seconds = map(
-                int,
-                match.groups()
-            )
+        if match:
+            minutes, seconds = map(int, match.groups())
 
             chunk.metadata["start_seconds"] = (
                 minutes * 60 + seconds
@@ -271,9 +280,9 @@ def build_store(video_id: str, embeddings):
             )
 
         else:
-            # Do not invent a timestamp when none exists.
             chunk.metadata["start_seconds"] = None
             chunk.metadata["timestamp"] = None
+
 
     store = FAISS.from_documents(
         chunks,

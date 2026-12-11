@@ -147,3 +147,51 @@ IMPORTANT RULES:
 6. Return the complete document in Markdown.
 `;
 }
+
+export function createRelevantMomentsPrompt({
+  question,
+  answer,
+  passages,
+}) {
+  return `
+You are a video moment selector for a YouTube Learning Assistant.
+
+TASK:
+Select the transcript passages that directly support or explain the answer
+to the user's question.
+
+USER QUESTION:
+${question}
+
+GENERATED ANSWER:
+${answer}
+
+AVAILABLE TRANSCRIPT PASSAGES:
+${JSON.stringify(passages, null, 2)}
+
+RULES:
+1. Select only passages directly relevant to the user's question and answer.
+2. Select at most 3 passages.
+3. Do not select unrelated passages just to fill the limit.
+4. Use only the passage IDs provided.
+5. Never invent passage IDs, timestamps, facts, or events.
+6. Titles and descriptions must accurately reflect each selected passage.
+7. Write titles and descriptions in the same language as the user's question.
+8. Keep titles concise and descriptions brief.
+9. If no passage is sufficiently relevant, return an empty array.
+
+OUTPUT:
+Return valid JSON only, with exactly this structure:
+
+{
+  "moments": [
+    {
+      "id": 1,
+      "title": "Short topic title",
+      "description": "Brief explanation of this moment."
+    }
+  ]
+}
+`;
+}
+
