@@ -105,7 +105,7 @@ def load_video_metadata(video_id: str):
 
         return {}
 
-def hybrid_search(vector_store, bm25_retriever, question, k=6):
+def hybrid_search(vector_store, bm25_retriever, question,    candidate_k=20):
     """
     Combine FAISS semantic search and BM25 keyword search
     using Reciprocal Rank Fusion (RRF).
@@ -114,7 +114,7 @@ def hybrid_search(vector_store, bm25_retriever, question, k=6):
     # Semantic search
     vector_docs = vector_store.similarity_search(
         question,
-        k=k
+        k=candidate_k
     )
 
     # Keyword search
@@ -151,7 +151,7 @@ def hybrid_search(vector_store, bm25_retriever, question, k=6):
 
     return [
         item["doc"]
-        for item in ranked_docs[:k]
+        for item in ranked_docs[:candidate_k]
     ]
 
 
@@ -248,12 +248,14 @@ def build_store(video_id: str, embeddings):
 
     # Attach timestamp metadata to every chunk.
     for chunk in chunks:
-
-        match = TIMESTAMP_PATTERN.search(
-            chunk.page_content
+        # Find all timestamps in the chunk.
+        matches = list(
+            TIMESTAMP_PATTERN.finditer(chunk.page_content)
         )
 
-        if match:
+        if matches:
+            # Use the first timestamp found in the chunk.
+            match = matches[0]
 
             minutes, seconds = map(
                 int,
@@ -269,9 +271,9 @@ def build_store(video_id: str, embeddings):
             )
 
         else:
-
-            chunk.metadata["start_seconds"] = 0
-            chunk.metadata["timestamp"] = "00:00"
+            # Do not invent a timestamp when none exists.
+            chunk.metadata["start_seconds"] = None
+            chunk.metadata["timestamp"] = None
 
     store = FAISS.from_documents(
         chunks,
@@ -279,9 +281,8 @@ def build_store(video_id: str, embeddings):
     )
     # Build BM25 keyword index.
     bm25_retriever = BM25Retriever.from_documents(
-     chunks,
-     k=6
+        chunks,
+        k=20
     )
-
 
     return store, chunks, bm25_retriever

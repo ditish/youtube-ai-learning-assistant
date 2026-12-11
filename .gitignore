@@ -41,3 +41,5 @@ Thumbs.db
 # Python packaging
 build/
 *.egg-info/
+
+backend/models/horizon-reranker/

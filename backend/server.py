@@ -3,6 +3,7 @@ import re
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from reranker_service import rerank_documents
 
 
 from config import embeddings
@@ -26,24 +27,30 @@ app.add_middleware(
     expose_headers=["X-PDF-Provider"],
 )
 
-
 @app.post("/load")
 def load_video(req: LoadReq):
     vid = extract_video_id(req.video)
+
     if not re.fullmatch(r"[A-Za-z0-9_-]{11}", vid):
-        raise HTTPException(400, "Please provide a valid YouTube video ID or URL.")
+        raise HTTPException(
+            400,
+            "Please provide a valid YouTube video ID or URL."
+        )
 
     if vid not in stores:
-     store, chunks, bm25_retriever = build_store(
-        vid,
-        embeddings
-    )
+        store, chunks, bm25_retriever = build_store(
+            vid,
+            embeddings
+        )
 
-    stores[vid] = store
-    bm25_stores[vid] = bm25_retriever
-    video_chunks[vid] = chunks
+        stores[vid] = store
+        bm25_stores[vid] = bm25_retriever
+        video_chunks[vid] = chunks
 
-    return {"video_id": vid, "status": "ready"}
+    return {
+        "video_id": vid,
+        "status": "ready"
+    }
 
 
 @app.post("/retrieve")
@@ -71,11 +78,20 @@ def retrieve(req: AskReq):
         store,
         bm25_retriever,
         question,
-        k=6
+        candidate_k=20,
     )
 
     if not docs:
-        raise HTTPException(404, "No transcript sections were found.")
+            raise HTTPException(404, "No transcript sections were found.")
+    
+    # Rerank the 20 hybrid-search candidates.
+    docs = rerank_documents(
+     question,
+     docs,
+     top_k=6
+    )
+
+    
 
     # Keep timestamps in the context so Puter can refer to
     # relevant moments in the video.
