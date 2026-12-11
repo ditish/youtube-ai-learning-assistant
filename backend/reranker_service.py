@@ -111,11 +111,11 @@ def calculate_relevance(question, passage, tokenizer, session):
 
 
 
+
 def rerank_documents(question, documents, top_k=6):
     """
-    Rerank retrieved transcript chunks.
+    Rerank retrieved transcript chunks using Horizon.
 
-    Displays all candidates before and after reranking.
     Preserves original document objects and metadata.
     """
 
@@ -125,19 +125,6 @@ def rerank_documents(question, documents, top_k=6):
     tokenizer, session = load_reranker()
 
     scored_documents = []
-
-    print("\n" + "=" * 80)
-    print("BEFORE RERANKING")
-    print("=" * 80)
-
-    # Display all original candidates.
-    for original_rank, doc in enumerate(documents, start=1):
-
-        print(f"\nOriginal Rank: {original_rank}")
-        print(f"Timestamp: {doc.metadata.get('timestamp', 'N/A')}")
-        print(f"Start seconds: {doc.metadata.get('start_seconds', 'N/A')}")
-        print(f"Start index: {doc.metadata.get('start_index', 'N/A')}")
-        print(f"Content:\n{doc.page_content}")
 
     # Calculate relevance scores.
     for original_rank, doc in enumerate(documents, start=1):
@@ -161,28 +148,8 @@ def rerank_documents(question, documents, top_k=6):
         reverse=True
     )
 
-    print("\n" + "=" * 80)
-    print("AFTER RERANKING")
-    print("=" * 80)
-
+    # Select the top-ranked documents.
     selected = scored_documents[:top_k]
-
-    for new_rank, item in enumerate(selected, start=1):
-
-        doc = item["doc"]
-
-        print(f"\nNew Rank: {new_rank}")
-        print(f"Original Rank: {item['original_rank']}")
-        print(f"Horizon Score: {item['score']:.6f}")
-        print(f"Timestamp: {doc.metadata.get('timestamp', 'N/A')}")
-        print(f"Start seconds: {doc.metadata.get('start_seconds', 'N/A')}")
-        print(f"Start index: {doc.metadata.get('start_index', 'N/A')}")
-        print(f"Content:\n{doc.page_content}")
-
-    print("\n" + "=" * 80)
-    print(f"Candidates: {len(documents)}")
-    print(f"Selected: {len(selected)}")
-    print("=" * 80)
 
     return [
         item["doc"]

@@ -195,3 +195,73 @@ Return valid JSON only, with exactly this structure:
 `;
 }
 
+export function createMomentVerificationPrompt({
+  question,
+  answer,
+  passages,
+  selectedMoments,
+}) {
+  return `
+You are a strict relevance and factual-support evaluator.
+
+Your task is to verify selected video moments.
+
+USER QUESTION:
+${question}
+
+GENERATED ANSWER:
+${answer}
+
+AVAILABLE TRANSCRIPT PASSAGES:
+${JSON.stringify(passages, null, 2)}
+
+SELECTED MOMENTS:
+${JSON.stringify(selectedMoments, null, 2)}
+
+For EACH selected moment, perform these checks:
+
+1. QUESTION RELEVANCE:
+   Does the passage directly help answer or explain the user's question?
+   Reject passages that are only loosely or indirectly related.
+
+2. FACTUAL SUPPORT:
+   Is the moment's title and description supported by the
+   actual transcript passage?
+   Reject unsupported claims, assumptions, and invented details.
+   Do not use outside knowledge to justify a moment.
+
+3. DESCRIPTION ACCURACY:
+   Does the description accurately represent what the speaker
+   says in the passage?
+   Reject descriptions that exaggerate or change the meaning.
+
+4. DUPLICATE DETECTION:
+   Reject moments that cover the same information or substantially
+   overlap with another selected moment.
+   Keep the most relevant and informative moment.
+
+5. EMPTY RESULT:
+   If no moment passes all checks, return an empty array.
+   Do not keep weak moments just to fill the result.
+
+IMPORTANT:
+- Only use the supplied passage IDs.
+- Never invent passage IDs or transcript evidence.
+- Preserve the original language of the selected moment.
+- Do not invent timestamps.
+- Be conservative: when uncertain, reject the moment.
+
+Return valid JSON only, using this exact structure:
+
+{
+  "moments": [
+    {
+      "id": 2,
+      "title": "A meaningful title",
+      "description": "A concise description supported by the passage."
+    }
+  ]
+}
+`;
+}
+

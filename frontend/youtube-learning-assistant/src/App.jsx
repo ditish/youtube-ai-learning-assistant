@@ -16,6 +16,7 @@ import {
   createPdfBatchPrompt,
   createFinalPdfPrompt,
   createRelevantMomentsPrompt,
+  createMomentVerificationPrompt,
 } from "./prompts/prompts";
 
 const API = "http://localhost:8000";
@@ -166,6 +167,7 @@ export default function App() {
   };
 
  
+
 const ask = async (suggestedQuestion) => {
   const q = (
     typeof suggestedQuestion === "string" ? suggestedQuestion : question
@@ -202,7 +204,7 @@ const ask = async (suggestedQuestion) => {
       throw new Error(data.detail || "Transcript retrieval failed.");
     }
 
-    // 2. Generate the answer using your existing prompt.
+    // 2. Generate the answer.
     const promptText = createAnswerPrompt({
       metadataContext: data.metadata_context,
       transcript: data.context,
@@ -216,11 +218,13 @@ const ask = async (suggestedQuestion) => {
 
     const answer = extractAnswer(response);
 
-    // 3. Generate relevant passage selections separately.
+    // 3. Select and verify relevant moments separately.
     let relevantMoments = [];
 
     try {
       if (Array.isArray(data.passages) && data.passages.length > 0) {
+
+        // Select relevant moments.
         const momentPrompt = createRelevantMomentsPrompt({
           question: q,
           answer,
@@ -237,15 +241,40 @@ const ask = async (suggestedQuestion) => {
 
         const selectedMoments = parseRelevantMoments(momentResponse);
 
-        // 4. Ask the backend to validate selections and attach timestamps.
+        // Verify selected moments.
+        let verifiedMoments = [];
+
         if (selectedMoments.length > 0) {
+          const verificationPrompt = createMomentVerificationPrompt({
+            question: q,
+            answer,
+            passages: data.passages.map((passage) => ({
+              id: passage.id,
+              text: passage.text,
+            })),
+            selectedMoments,
+          });
+
+          const verificationResponse = await puter.ai.chat(
+            verificationPrompt,
+            {
+              model: selectedModel,
+              normalize: true,
+            }
+          );
+
+          verifiedMoments = parseRelevantMoments(verificationResponse);
+        }
+
+        // 4. Validate verified moments with the backend.
+        if (verifiedMoments.length > 0) {
           const validationRes = await fetch(`${API}/validate-moments`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               video_id: videoId,
               retrieval_id: data.retrieval_id,
-              moments: selectedMoments,
+              moments: verifiedMoments,
             }),
           });
 
@@ -292,6 +321,7 @@ const ask = async (suggestedQuestion) => {
     setAsking(false);
   }
 };
+
 
 
   const generatePDF = async () => {
@@ -406,27 +436,33 @@ const ask = async (suggestedQuestion) => {
   };
   
 function parseRelevantMoments(response) {
-  const raw = extractAnswer(response)
-    .trim()
-    .replace(/^```(?:json)?\s*/i, "")
-    .replace(/\s*```$/, "");
+  try {
+    const raw = extractAnswer(response)
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
 
-  const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(raw);
 
-  if (!Array.isArray(parsed.moments)) {
+    if (!Array.isArray(parsed.moments)) {
+      return [];
+    }
+
+    return parsed.moments
+      .filter(
+        (moment) =>
+          Number.isInteger(moment.id) &&
+          typeof moment.title === "string" &&
+          typeof moment.description === "string" &&
+          moment.title.trim() &&
+          moment.description.trim()
+      )
+      .slice(0, 3);
+
+  } catch (error) {
+    console.error("Failed to parse relevant moments:", error);
     return [];
   }
-
-  return parsed.moments
-    .filter(
-      (moment) =>
-        Number.isInteger(moment.id) &&
-        typeof moment.title === "string" &&
-        typeof moment.description === "string" &&
-        moment.title.trim() &&
-        moment.description.trim()
-    )
-    .slice(0, 3);
 }
 
 
