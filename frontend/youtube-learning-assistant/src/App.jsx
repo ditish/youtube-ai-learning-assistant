@@ -15,6 +15,8 @@ import {
   createAnswerPrompt,
   createPdfBatchPrompt,
   createFinalPdfPrompt,
+  createRelevantMomentsPrompt,
+  createMomentVerificationPrompt,
 } from "./prompts/prompts";
 
 const API = "http://localhost:8000";
@@ -164,67 +166,163 @@ export default function App() {
     }
   };
 
-  const ask = async (suggestedQuestion) => {
-    const q = (
-      typeof suggestedQuestion === "string" ? suggestedQuestion : question
-    ).trim();
+ 
 
-    if (!q || !videoId || asking) return;
-    if (!puterUser) {
-      setError("Please sign in with Puter before asking questions.");
-      return;
-    }
-    if (!selectedModel) {
-      setError("Please select an AI model.");
-      return;
+const ask = async (suggestedQuestion) => {
+  const q = (
+    typeof suggestedQuestion === "string" ? suggestedQuestion : question
+  ).trim();
+
+  if (!q || !videoId || asking) return;
+
+  if (!puterUser) {
+    setError("Please sign in with Puter before asking questions.");
+    return;
+  }
+
+  if (!selectedModel) {
+    setError("Please select an AI model.");
+    return;
+  }
+
+  setError("");
+  setMessages((current) => [...current, { role: "user", text: q }]);
+  setQuestion("");
+  setAsking(true);
+
+  try {
+    // 1. Retrieve the six reranked passages.
+    const res = await fetch(`${API}/retrieve`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ video_id: videoId, question: q }),
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.detail || "Transcript retrieval failed.");
     }
 
-    setError("");
-    setMessages((current) => [...current, { role: "user", text: q }]);
-    setQuestion("");
-    setAsking(true);
+    // 2. Generate the answer.
+    const promptText = createAnswerPrompt({
+      metadataContext: data.metadata_context,
+      transcript: data.context,
+      question: q,
+    });
+
+    const response = await puter.ai.chat(promptText, {
+      model: selectedModel,
+      normalize: true,
+    });
+
+    const answer = extractAnswer(response);
+
+    // 3. Select and verify relevant moments separately.
+    let relevantMoments = [];
 
     try {
-      const res = await fetch(`${API}/retrieve`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ video_id: videoId, question: q }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.detail || "Transcript retrieval failed.");
+      if (Array.isArray(data.passages) && data.passages.length > 0) {
+
+        // Select relevant moments.
+        const momentPrompt = createRelevantMomentsPrompt({
+          question: q,
+          answer,
+          passages: data.passages.map((passage) => ({
+            id: passage.id,
+            text: passage.text,
+          })),
+        });
+
+        const momentResponse = await puter.ai.chat(momentPrompt, {
+          model: selectedModel,
+          normalize: true,
+        });
+
+        const selectedMoments = parseRelevantMoments(momentResponse);
+
+        // Verify selected moments.
+        let verifiedMoments = [];
+
+        if (selectedMoments.length > 0) {
+          const verificationPrompt = createMomentVerificationPrompt({
+            question: q,
+            answer,
+            passages: data.passages.map((passage) => ({
+              id: passage.id,
+              text: passage.text,
+            })),
+            selectedMoments,
+          });
+
+          const verificationResponse = await puter.ai.chat(
+            verificationPrompt,
+            {
+              model: selectedModel,
+              normalize: true,
+            }
+          );
+
+          verifiedMoments = parseRelevantMoments(verificationResponse);
+        }
+
+        // 4. Validate verified moments with the backend.
+        if (verifiedMoments.length > 0) {
+          const validationRes = await fetch(`${API}/validate-moments`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              video_id: videoId,
+              retrieval_id: data.retrieval_id,
+              moments: verifiedMoments,
+            }),
+          });
+
+          const validationData = await validationRes.json();
+
+          if (!validationRes.ok) {
+            throw new Error(
+              validationData.detail || "Moment validation failed."
+            );
+          }
+
+          relevantMoments = validationData.moments || [];
+        }
       }
-
-      const promptText = createAnswerPrompt({
-        metadataContext: data.metadata_context,
-        transcript: data.context,
-        question: q,
-      });
-
-      const response = await puter.ai.chat(promptText, {
-        model: selectedModel,
-        normalize: true,
-      });
-
-      const answer = extractAnswer(response);
-      setMessages((current) => [
-        ...current,
-        { role: "bot", text: answer, followUpQuestions: [] },
-      ]);
-    } catch (error) {
-      console.error("Question answering error:", error);
-      setMessages((current) => [
-        ...current,
-        {
-          role: "bot",
-          text: `Error: ${error.message}`,
-          followUpQuestions: [],
-        },
-      ]);
-    } finally {
-      setAsking(false);
+    } catch (momentError) {
+      // Moment generation must not prevent the answer from being displayed.
+      console.error("Relevant moment generation error:", momentError);
     }
-  };
+
+    // 5. Store the answer and validated moments together.
+    setMessages((current) => [
+      ...current,
+      {
+        role: "bot",
+        text: answer,
+        followUpQuestions: [],
+        relevantMoments,
+      },
+    ]);
+
+  } catch (error) {
+    console.error("Question answering error:", error);
+
+    setMessages((current) => [
+      ...current,
+      {
+        role: "bot",
+        text: `Error: ${error.message}`,
+        followUpQuestions: [],
+        relevantMoments: [],
+      },
+    ]);
+  } finally {
+    setAsking(false);
+  }
+};
+
+
 
   const generatePDF = async () => {
     if (!videoId || generatingPdf) return;
@@ -336,6 +434,37 @@ export default function App() {
       setGeneratingPdf(false);
     }
   };
+  
+function parseRelevantMoments(response) {
+  try {
+    const raw = extractAnswer(response)
+      .trim()
+      .replace(/^```(?:json)?\s*/i, "")
+      .replace(/\s*```$/, "");
+
+    const parsed = JSON.parse(raw);
+
+    if (!Array.isArray(parsed.moments)) {
+      return [];
+    }
+
+    return parsed.moments
+      .filter(
+        (moment) =>
+          Number.isInteger(moment.id) &&
+          typeof moment.title === "string" &&
+          typeof moment.description === "string" &&
+          moment.title.trim() &&
+          moment.description.trim()
+      )
+      .slice(0, 3);
+
+  } catch (error) {
+    console.error("Failed to parse relevant moments:", error);
+    return [];
+  }
+}
+
 
   return (
     <div

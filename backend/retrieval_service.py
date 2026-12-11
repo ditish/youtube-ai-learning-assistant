@@ -6,11 +6,11 @@ from fastapi import HTTPException
 from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
+from langchain_community.retrievers import BM25Retriever
 from utils import build_timestamped_transcript
 from state import video_metadata
 
-TIMESTAMP_PATTERN = re.compile(r"\[(\d{2}):(\d{2})\]")
-
+TIMESTAMP_PATTERN = re.compile(r"\[(\d+):([0-5]\d)\]")
 def select_representative_chunks(chunks, max_chunks=6):
 
     if len(chunks) <= max_chunks:
@@ -103,6 +103,55 @@ def load_video_metadata(video_id: str):
         print("Continuing with transcript loading...")
 
         return {}
+
+def hybrid_search(vector_store, bm25_retriever, question,    candidate_k=20):
+    """
+    Combine FAISS semantic search and BM25 keyword search
+    using Reciprocal Rank Fusion (RRF).
+    """
+
+    # Semantic search
+    vector_docs = vector_store.similarity_search(
+        question,
+        k=candidate_k
+    )
+
+    # Keyword search
+    keyword_docs = bm25_retriever.invoke(question)
+
+    # Combine rankings using Reciprocal Rank Fusion.
+    combined = {}
+
+    for docs in (vector_docs, keyword_docs):
+
+        for rank, doc in enumerate(docs, start=1):
+
+            # Identify the original transcript chunk.
+            key = doc.metadata.get("start_index")
+
+            if key is None:
+                key = doc.page_content
+
+            if key not in combined:
+                combined[key] = {
+                    "doc": doc,
+                    "score": 0.0
+                }
+
+            # RRF formula.
+            combined[key]["score"] += 1 / (60 + rank)
+
+    # Sort by combined relevance score.
+    ranked_docs = sorted(
+        combined.values(),
+        key=lambda item: item["score"],
+        reverse=True
+    )
+
+    return [
+        item["doc"]
+        for item in ranked_docs[:candidate_k]
+    ]
 
 
 def build_store(video_id: str, embeddings):
@@ -197,18 +246,30 @@ def build_store(video_id: str, embeddings):
     )
 
     # Attach timestamp metadata to every chunk.
+    
+    # Attach accurate timestamp metadata to every chunk.
     for chunk in chunks:
 
-        match = TIMESTAMP_PATTERN.search(
-            chunk.page_content
+        chunk_start = chunk.metadata.get("start_index", 0)
+
+        # Find the most recent timestamp before the chunk starts.
+        previous_matches = list(
+            TIMESTAMP_PATTERN.finditer(
+                transcript,
+                0,
+                chunk_start
+            )
         )
 
-        if match:
+        if previous_matches:
+            match = previous_matches[-1]
+        else:
+            # If no previous timestamp exists, use the first
+            # timestamp inside the chunk, if available.
+            match = TIMESTAMP_PATTERN.search(chunk.page_content)
 
-            minutes, seconds = map(
-                int,
-                match.groups()
-            )
+        if match:
+            minutes, seconds = map(int, match.groups())
 
             chunk.metadata["start_seconds"] = (
                 minutes * 60 + seconds
@@ -219,13 +280,18 @@ def build_store(video_id: str, embeddings):
             )
 
         else:
+            chunk.metadata["start_seconds"] = None
+            chunk.metadata["timestamp"] = None
 
-            chunk.metadata["start_seconds"] = 0
-            chunk.metadata["timestamp"] = "00:00"
 
     store = FAISS.from_documents(
         chunks,
         embeddings
     )
+    # Build BM25 keyword index.
+    bm25_retriever = BM25Retriever.from_documents(
+        chunks,
+        k=20
+    )
 
-    return store, chunks
+    return store, chunks, bm25_retriever

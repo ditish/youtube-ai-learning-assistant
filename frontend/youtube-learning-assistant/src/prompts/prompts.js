@@ -19,6 +19,39 @@ LANGUAGE:
 4. Do not translate a specific question into a different question.
 5. Preserve names and technical terms accurately.
 
+## Natural language generation rules
+
+Your response must be written in the same language as the user's original question.
+
+### For Nepali responses
+- Write fluent, natural, conversational Nepali using Devanagari script.
+- Think in terms of natural Nepali expressions, not word-for-word English translation.
+- Prefer commonly used Nepali words and sentence structures.
+- Do not force English technical terms into Nepali when the English term is more familiar or accurate.
+- Keep proper nouns, names, podcast titles, technical terms, and product names in their original form when appropriate.
+- Avoid unnecessary English words when a natural Nepali expression exists.
+- Avoid excessive Nepali-English mixing.
+- Use clear, grammatically correct Nepali sentences.
+- Preserve the original meaning, facts, and context.
+- Do not add information that is not supported by the transcript or video metadata.
+
+### For Hindi responses
+- Write fluent, natural Hindi using Devanagari script.
+- Avoid literal translations from English.
+- Prefer commonly used Hindi expressions and natural sentence structures.
+- Preserve proper nouns and technical terms where appropriate.
+
+### For English responses
+- Use clear, natural English.
+- Avoid unnecessarily complicated vocabulary.
+
+### General rules
+- Match the user's language, not the language of the transcript.
+- Do not translate proper nouns unnecessarily.
+- Do not translate every English technical term just to avoid English words.
+- Prioritize natural communication over literal translation.
+- Use headings and bullet points when they improve readability.
+
 TIMESTAMPS:
 1. Include [MM:SS] timestamps when relevant.
 2. Use only timestamps present in the supplied transcript.
@@ -114,3 +147,121 @@ IMPORTANT RULES:
 6. Return the complete document in Markdown.
 `;
 }
+
+export function createRelevantMomentsPrompt({
+  question,
+  answer,
+  passages,
+}) {
+  return `
+You are a video moment selector for a YouTube Learning Assistant.
+
+TASK:
+Select the transcript passages that directly support or explain the answer
+to the user's question.
+
+USER QUESTION:
+${question}
+
+GENERATED ANSWER:
+${answer}
+
+AVAILABLE TRANSCRIPT PASSAGES:
+${JSON.stringify(passages, null, 2)}
+
+RULES:
+1. Select only passages directly relevant to the user's question and answer.
+2. Select at most 3 passages.
+3. Do not select unrelated passages just to fill the limit.
+4. Use only the passage IDs provided.
+5. Never invent passage IDs, timestamps, facts, or events.
+6. Titles and descriptions must accurately reflect each selected passage.
+7. Write titles and descriptions in the same language as the user's question.
+8. Keep titles concise and descriptions brief.
+9. If no passage is sufficiently relevant, return an empty array.
+
+OUTPUT:
+Return valid JSON only, with exactly this structure:
+
+{
+  "moments": [
+    {
+      "id": 1,
+      "title": "Short topic title",
+      "description": "Brief explanation of this moment."
+    }
+  ]
+}
+`;
+}
+
+export function createMomentVerificationPrompt({
+  question,
+  answer,
+  passages,
+  selectedMoments,
+}) {
+  return `
+You are a strict relevance and factual-support evaluator.
+
+Your task is to verify selected video moments.
+
+USER QUESTION:
+${question}
+
+GENERATED ANSWER:
+${answer}
+
+AVAILABLE TRANSCRIPT PASSAGES:
+${JSON.stringify(passages, null, 2)}
+
+SELECTED MOMENTS:
+${JSON.stringify(selectedMoments, null, 2)}
+
+For EACH selected moment, perform these checks:
+
+1. QUESTION RELEVANCE:
+   Does the passage directly help answer or explain the user's question?
+   Reject passages that are only loosely or indirectly related.
+
+2. FACTUAL SUPPORT:
+   Is the moment's title and description supported by the
+   actual transcript passage?
+   Reject unsupported claims, assumptions, and invented details.
+   Do not use outside knowledge to justify a moment.
+
+3. DESCRIPTION ACCURACY:
+   Does the description accurately represent what the speaker
+   says in the passage?
+   Reject descriptions that exaggerate or change the meaning.
+
+4. DUPLICATE DETECTION:
+   Reject moments that cover the same information or substantially
+   overlap with another selected moment.
+   Keep the most relevant and informative moment.
+
+5. EMPTY RESULT:
+   If no moment passes all checks, return an empty array.
+   Do not keep weak moments just to fill the result.
+
+IMPORTANT:
+- Only use the supplied passage IDs.
+- Never invent passage IDs or transcript evidence.
+- Preserve the original language of the selected moment.
+- Do not invent timestamps.
+- Be conservative: when uncertain, reject the moment.
+
+Return valid JSON only, using this exact structure:
+
+{
+  "moments": [
+    {
+      "id": 2,
+      "title": "A meaningful title",
+      "description": "A concise description supported by the passage."
+    }
+  ]
+}
+`;
+}
+

@@ -1,47 +1,66 @@
 
 import { timestampUrl } from "../utils/youtube";
+import ReactMarkdown from "react-markdown";
 
-// Extract timestamps and their ranges from the answer.
-function extractTimestamps(text) {
-  const regex =
-    /\[(\d{1,2}):(\d{2})(?:\s*[–—-]\s*(\d{1,2}):(\d{2}))?\]/g;
+// Convert a timestamp such as "35:21" into seconds.
+// Supports videos longer than 99 minutes.
+function parseTimestamp(timestamp) {
+  if (typeof timestamp !== "string") return null;
 
-  const timestamps = [];
-  let match;
+  const match = timestamp.match(/^(\d+):([0-5]\d)$/);
 
-  while ((match = regex.exec(text)) !== null) {
-    const startSeconds =
-      Number(match[1]) * 60 + Number(match[2]);
+  if (!match) return null;
 
-    const endSeconds = match[3]
-      ? Number(match[3]) * 60 + Number(match[4])
-      : null;
-
-    const label = match[3]
-      ? `${match[1]}:${match[2]}–${match[3]}:${match[4]}`
-      : `${match[1]}:${match[2]}`;
-
-    timestamps.push({
-      label,
-      seconds: startSeconds,
-      endSeconds,
-    });
-  }
-
-  // Remove duplicate timestamps.
-  return timestamps.filter(
-    (item, index, array) =>
-      array.findIndex(
-        (other) => other.seconds === item.seconds
-      ) === index
-  );
+  return Number(match[1]) * 60 + Number(match[2]);
 }
 
-// Remove timestamps from the main answer.
+// Format seconds as MM:SS.
+function formatTimestamp(seconds) {
+  const total = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(total / 60);
+  const remainingSeconds = total % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(
+    remainingSeconds
+  ).padStart(2, "0")}`;
+}
+
+// Get only valid, unique moments supplied by the answer generator.
+function getRelevantMoments(moments = []) {
+  const seen = new Set();
+
+  return moments
+    .map((moment) => {
+      const seconds =
+        Number.isFinite(moment.seconds) && moment.seconds >= 0
+          ? Math.floor(moment.seconds)
+          : parseTimestamp(moment.timestamp);
+
+      if (seconds === null || !moment.title?.trim()) {
+        return null;
+      }
+
+      return {
+        title: moment.title.trim(),
+        description: moment.description || "",
+        seconds,
+        timestamp: formatTimestamp(seconds),
+      };
+    })
+    .filter((moment) => {
+      if (!moment || seen.has(moment.seconds)) return false;
+
+      seen.add(moment.seconds);
+      return true;
+    });
+}
+
+// Remove inline timestamps from the main answer.
+// Relevant moments are displayed separately.
 function cleanAnswer(text) {
   return text
     .replace(
-      /\s*\[(\d{1,2}):(\d{2})(?:\s*[–—-]\s*(\d{1,2}):(\d{2}))?\]/g,
+      /\s*\[(\d+):([0-5]\d)(?:\s*[–—-]\s*(\d+):([0-5]\d))?\]/g,
       ""
     )
     .replace(/[ \t]+([.,!?;:])/g, "$1")
@@ -61,13 +80,13 @@ export default function ChatMessages({
       {messages.map((message, index) => {
         const isBot = message.role === "bot";
 
-        const timestamps = isBot
-          ? extractTimestamps(message.text || "")
-          : [];
-
         const answer = isBot
           ? cleanAnswer(message.text || "")
           : message.text;
+
+        const relevantMoments = isBot
+          ? getRelevantMoments(message.relevantMoments)
+          : [];
 
         return (
           <div
@@ -92,11 +111,11 @@ export default function ChatMessages({
                 lineHeight: 1.6,
               }}
             >
-              {answer}
+              <ReactMarkdown>{answer}</ReactMarkdown>
             </div>
 
-            {/* Extracted timestamps */}
-            {isBot && timestamps.length > 0 && (
+            {/* Question-specific relevant moments */}
+            {isBot && relevantMoments.length > 0 && (
               <div
                 style={{
                   marginTop: 12,
@@ -109,79 +128,56 @@ export default function ChatMessages({
                 <div
                   style={{
                     display: "flex",
-                    flexWrap: "wrap",
-                    gap: 8,
-                    marginTop: 8,
+                    flexDirection: "column",
+                    gap: 10,
+                    marginTop: 10,
                   }}
                 >
-                  {timestamps.map((timestamp, i) => (
-                    <a
-                      key={`${timestamp.seconds}-${i}`}
-                      href={timestampUrl(videoId, timestamp.seconds)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="timestamp-link"
+                  {relevantMoments.map((moment, i) => (
+                    <div
+                      key={`${moment.seconds}-${i}`}
                       style={{
-                        display: "inline-block",
-                        padding: "7px 12px",
-                        background: "#eff6ff",
-                        border: "1px solid #bfdbfe",
+                        padding: "10px 12px",
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
                         borderRadius: 8,
-                        textDecoration: "none",
-                        color: "#2563eb",
-                        fontWeight: 600,
                       }}
-                      title={`Watch from ${timestamp.label}`}
                     >
-                      {timestamp.label} ↗
-                    </a>
+                      <div style={{ fontWeight: 600, color: "#1e293b" }}>
+                        {moment.title}
+                      </div>
+
+                      {moment.description && (
+                        <div
+                          style={{
+                            marginTop: 4,
+                            color: "#64748b",
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          {moment.description}
+                        </div>
+                      )}
+
+                      <div style={{ marginTop: 7 }}>
+                        <a
+                          href={timestampUrl(videoId, moment.seconds)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="timestamp-link"
+                          style={{
+                            color: "#2563eb",
+                            fontWeight: 600,
+                            textDecoration: "none",
+                          }}
+                          title={`Watch from ${moment.timestamp}`}
+                        >
+                          {moment.timestamp} ↗
+                        </a>
+                      </div>
+                    </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            {/* Existing source information */}
-            {isBot && message.citations?.length > 0 && (
-              <div
-                style={{
-                  marginTop: 12,
-                  textAlign: "left",
-                  fontSize: 14,
-                }}
-              >
-                <strong>Sources supporting this answer</strong>
-
-                {message.citations.map((citation, i) => (
-                  <div
-                    key={`${citation.seconds}-${i}`}
-                    style={{
-                      marginTop: 8,
-                      padding: "10px 12px",
-                      background: "#f8fafc",
-                      border: "1px solid #e2e8f0",
-                      borderRadius: 8,
-                    }}
-                  >
-                    <div style={{ fontWeight: 600, marginBottom: 5 }}>
-                      Source {i + 1}
-                    </div>
-
-                    <div style={{ color: "#475569", lineHeight: 1.5 }}>
-                      {citation.text}
-                    </div>
-
-                    <div style={{ marginTop: 8 }}>
-                      <a
-                        href={timestampUrl(videoId, citation.seconds)}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="timestamp-link"
-                      >
-                        {citation.timestamp} ↗
-                      </a>
-                    </div>
-                  </div>
-                ))}
               </div>
             )}
 
