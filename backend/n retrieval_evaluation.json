@@ -1,0 +1,14 @@
+[
+  {
+    "question": "What is the main purpose of this video?",
+    "expected_topics": ["main purpose", "central message"]
+  },
+  {
+    "question": "What does the speaker say about leadership?",
+    "expected_topics": ["leadership"]
+  },
+  {
+    "question": "What does the speaker say about relationships?",
+    "expected_topics": ["relationships"]
+  }
+]

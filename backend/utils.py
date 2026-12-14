@@ -1,5 +1,6 @@
 """Shared transcript and formatting utilities."""
 import re
+from langchain_core.documents import Document
 
 def extract_video_id(value: str) -> str:
 
@@ -36,6 +37,110 @@ def build_timestamped_transcript(fetched) -> str:
         )
 
     return "\n".join(lines)
+
+def build_segment_aware_chunks(
+    fetched,
+    chunk_size=1000,
+    chunk_overlap=200
+):
+    """
+    Build chunks from complete YouTube transcript segments.
+
+    Preserves timestamps and adds start/end metadata.
+    """
+
+    segments = []
+
+    # 1. Prepare transcript segments.
+    for segment in fetched:
+        text = segment.text.strip()
+
+        if not text:
+            continue
+
+        start_seconds = float(segment.start)
+        duration = float(getattr(segment, "duration", 0) or 0)
+        end_seconds = start_seconds + duration
+
+        timestamp = seconds_to_timestamp(start_seconds)
+
+        segments.append({
+            "text": f"[{timestamp}] {text}",
+            "start_seconds": start_seconds,
+            "end_seconds": end_seconds,
+        })
+
+    if not segments:
+        return []
+
+    chunks = []
+    current_segments = []
+    current_length = 0
+
+    # 2. Combine complete segments into chunks.
+    for segment in segments:
+        segment_length = len(segment["text"]) + 1
+
+        if (
+            current_segments
+            and current_length + segment_length > chunk_size
+        ):
+            chunks.append(current_segments)
+
+            # 3. Preserve overlap using complete segments.
+            overlap_segments = []
+            overlap_length = 0
+
+            for previous in reversed(current_segments):
+                previous_length = len(previous["text"]) + 1
+
+                if overlap_length + previous_length > chunk_overlap:
+                    break
+
+                overlap_segments.insert(0, previous)
+                overlap_length += previous_length
+
+            current_segments = overlap_segments
+            current_length = overlap_length
+
+        current_segments.append(segment)
+        current_length += segment_length
+
+    # 4. Add the final chunk.
+    if current_segments:
+        chunks.append(current_segments)
+
+    # 5. Convert chunks into LangChain Documents.
+    documents = []
+
+    for index, chunk_segments in enumerate(chunks):
+
+        first_segment = chunk_segments[0]
+        last_segment = chunk_segments[-1]
+
+        page_content = "\n".join(
+            segment["text"]
+            for segment in chunk_segments
+        )
+
+        start_seconds = first_segment["start_seconds"]
+        end_seconds = last_segment["end_seconds"]
+
+        documents.append(
+            Document(
+                page_content=page_content,
+                metadata={
+                    "chunk_id": index,
+                    "start_seconds": start_seconds,
+                    "end_seconds": end_seconds,
+                    "timestamp": seconds_to_timestamp(start_seconds),
+                    "end_timestamp": seconds_to_timestamp(end_seconds),
+                }
+            )
+        )
+
+    return documents
+
 
 def clean_answer(answer: str) -> str:
 

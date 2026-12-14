@@ -7,7 +7,7 @@ from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
 from langchain_community.retrievers import BM25Retriever
-from utils import build_timestamped_transcript
+from utils import build_segment_aware_chunks
 from state import video_metadata
 
 TIMESTAMP_PATTERN = re.compile(r"\[(\d+):([0-5]\d)\]")
@@ -218,70 +218,18 @@ def build_store(video_id: str, embeddings):
             detail=f"Could not fetch transcript: {e}"
         )
 
-    transcript = build_timestamped_transcript(fetched)
-
-    if not transcript:
-
-        raise HTTPException(
-            400,
-            "The video transcript is empty."
-        )
-
-    splitter = RecursiveCharacterTextSplitter(
+    # Build timestamp-aware chunks directly from transcript segments.
+    chunks = build_segment_aware_chunks(
+    fetched,
     chunk_size=1000,
-    chunk_overlap=200,
-    add_start_index=True,
-    separators=[
-        "\n\n",
-        "\n",
-        r"(?<=[.!?।॥])\s+",
-        " ",
-        ""
-    ],
-    is_separator_regex=True
+    chunk_overlap=200
 )
 
-    chunks = splitter.create_documents(
-        [transcript]
+    if not chunks:
+     raise HTTPException(
+        status_code=400,
+        detail="The video transcript is empty."
     )
-
-    # Attach timestamp metadata to every chunk.
-    
-    # Attach accurate timestamp metadata to every chunk.
-    for chunk in chunks:
-
-        chunk_start = chunk.metadata.get("start_index", 0)
-
-        # Find the most recent timestamp before the chunk starts.
-        previous_matches = list(
-            TIMESTAMP_PATTERN.finditer(
-                transcript,
-                0,
-                chunk_start
-            )
-        )
-
-        if previous_matches:
-            match = previous_matches[-1]
-        else:
-            # If no previous timestamp exists, use the first
-            # timestamp inside the chunk, if available.
-            match = TIMESTAMP_PATTERN.search(chunk.page_content)
-
-        if match:
-            minutes, seconds = map(int, match.groups())
-
-            chunk.metadata["start_seconds"] = (
-                minutes * 60 + seconds
-            )
-
-            chunk.metadata["timestamp"] = (
-                f"{minutes:02d}:{seconds:02d}"
-            )
-
-        else:
-            chunk.metadata["start_seconds"] = None
-            chunk.metadata["timestamp"] = None
 
 
     store = FAISS.from_documents(
