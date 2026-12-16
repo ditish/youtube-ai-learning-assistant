@@ -1,6 +1,7 @@
 """Shared transcript and formatting utilities."""
 import re
 from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 def extract_video_id(value: str) -> str:
 
@@ -140,6 +141,74 @@ def build_segment_aware_chunks(
         )
 
     return documents
+ 
+def build_recursive_chunks(
+    fetched,
+    chunk_size=1000,
+    chunk_overlap=200
+):
+    """
+    Reproduce the previous RecursiveCharacterTextSplitter
+    approach for controlled retrieval evaluation.
+    """
+
+    # Build the same timestamped transcript used previously.
+    transcript = build_timestamped_transcript(fetched)
+
+    if not transcript:
+        return []
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=chunk_size,
+        chunk_overlap=chunk_overlap,
+        add_start_index=True,
+        separators=[
+            "\n\n",
+            "\n",
+            r"(?<=[.!?।॥])\s+",
+            " ",
+            ""
+        ],
+        is_separator_regex=True
+    )
+
+    # Split transcript into documents.
+    documents = splitter.create_documents([transcript])
+
+    timestamp_pattern = re.compile(
+        r"\[(\d{2}):(\d{2})\]"
+    )
+
+    for index, doc in enumerate(documents):
+
+        timestamps = timestamp_pattern.findall(
+            doc.page_content
+        )
+
+        if not timestamps:
+            continue
+
+        first_minutes, first_seconds = map(
+            int, timestamps[0]
+        )
+
+        last_minutes, last_seconds = map(
+            int, timestamps[-1]
+        )
+
+        start_seconds = first_minutes * 60 + first_seconds
+        end_seconds = last_minutes * 60 + last_seconds
+
+        doc.metadata.update({
+            "chunk_id": index,
+            "start_seconds": start_seconds,
+            "end_seconds": end_seconds,
+            "timestamp": seconds_to_timestamp(start_seconds),
+            "end_timestamp": seconds_to_timestamp(end_seconds)
+        })
+
+    return documents
+
 
 
 def clean_answer(answer: str) -> str:

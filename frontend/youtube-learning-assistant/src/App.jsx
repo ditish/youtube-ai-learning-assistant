@@ -17,6 +17,7 @@ import {
   createFinalPdfPrompt,
   createRelevantMomentsPrompt,
   createMomentVerificationPrompt,
+  createQueryRewritePrompt
 } from "./prompts/prompts";
 
 const API = "http://localhost:8000";
@@ -190,13 +191,46 @@ const ask = async (suggestedQuestion) => {
   setQuestion("");
   setAsking(true);
 
-  try {
-    // 1. Retrieve the six reranked passages.
+  
+try {
+    // 1. Rewrite the user's question for better retrieval.
+    let searchQuery = q;
+
+    try {
+      const rewritePrompt = createQueryRewritePrompt(q);
+
+      const rewriteResponse = await puter.ai.chat(rewritePrompt, {
+        model: selectedModel,
+        normalize: true,
+      });
+
+      const rewrittenQuery = extractAnswer(rewriteResponse).trim();
+
+      if (rewrittenQuery) {
+        searchQuery = rewrittenQuery;
+      }
+
+      console.log("Original question:", q);
+      console.log("Rewritten search query:", searchQuery);
+
+    } catch (rewriteError) {
+      console.warn(
+        "Query rewriting failed. Using original question:",
+        rewriteError
+      );
+    }
+
+    // 2. Retrieve the six reranked passages.
     const res = await fetch(`${API}/retrieve`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ video_id: videoId, question: q }),
+      body: JSON.stringify({
+        video_id: videoId,
+        question: q,
+        search_query: searchQuery,
+      }),
     });
+
 
     const data = await res.json();
 

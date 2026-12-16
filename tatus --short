@@ -1,0 +1,201 @@
+warning: in the working copy of 'backend/schemas.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/server.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'backend/utils.py', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/youtube-learning-assistant/src/App.jsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'frontend/youtube-learning-assistant/src/prompts/prompts.js', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/backend/schemas.py b/backend/schemas.py[m
+[1mindex bdc7def..3bd2170 100644[m
+[1m--- a/backend/schemas.py[m
+[1m+++ b/backend/schemas.py[m
+[36m@@ -7,6 +7,7 @@[m [mclass LoadReq(BaseModel):[m
+ class AskReq(BaseModel):[m
+     video_id: str[m
+     question: str[m
+[32m+[m[32m    search_query: str | None = None[m
+ [m
+ class GeneratePDFReq(BaseModel):[m
+     video_id: str[m
+[1mdiff --git a/backend/server.py b/backend/server.py[m
+[1mindex ceab2d0..74d157a 100644[m
+[1m--- a/backend/server.py[m
+[1m+++ b/backend/server.py[m
+[36m@@ -67,6 +67,7 @@[m [mdef retrieve(req: AskReq):[m
+         raise HTTPException(400, "Load the video first.")[m
+ [m
+     question = req.question.strip()[m
+[32m+[m[32m    retrieval_query = (req.search_query or "").strip() or question[m
+ [m
+     if not question:[m
+         raise HTTPException(400, "Please enter a question.")[m
+[36m@@ -83,7 +84,7 @@[m [mdef retrieve(req: AskReq):[m
+     docs = hybrid_search([m
+         store,[m
+         bm25_retriever,[m
+[31m-        question,[m
+[32m+[m[32m        retrieval_query,[m
+         candidate_k=20,[m
+     )[m
+ [m
+[1mdiff --git a/backend/utils.py b/backend/utils.py[m
+[1mindex 57c7e61..f17f0ba 100644[m
+[1m--- a/backend/utils.py[m
+[1m+++ b/backend/utils.py[m
+[36m@@ -1,6 +1,7 @@[m
+ """Shared transcript and formatting utilities."""[m
+ import re[m
+ from langchain_core.documents import Document[m
+[32m+[m[32mfrom langchain_text_splitters import RecursiveCharacterTextSplitter[m
+ [m
+ def extract_video_id(value: str) -> str:[m
+ [m
+[36m@@ -140,6 +141,74 @@[m [mdef build_segment_aware_chunks([m
+         )[m
+ [m
+     return documents[m
+[32m+[m[41m [m
+[32m+[m[32mdef build_recursive_chunks([m
+[32m+[m[32m    fetched,[m
+[32m+[m[32m    chunk_size=1000,[m
+[32m+[m[32m    chunk_overlap=200[m
+[32m+[m[32m):[m
+[32m+[m[32m    """[m
+[32m+[m[32m    Reproduce the previous RecursiveCharacterTextSplitter[m
+[32m+[m[32m    approach for controlled retrieval evaluation.[m
+[32m+[m[32m    """[m
+[32m+[m
+[32m+[m[32m    # Build the same timestamped transcript used previously.[m
+[32m+[m[32m    transcript = build_timestamped_transcript(fetched)[m
+[32m+[m
+[32m+[m[32m    if not transcript:[m
+[32m+[m[32m        return [][m
+[32m+[m
+[32m+[m[32m    splitter = RecursiveCharacterTextSplitter([m
+[32m+[m[32m        chunk_size=chunk_size,[m
+[32m+[m[32m        chunk_overlap=chunk_overlap,[m
+[32m+[m[32m        add_start_index=True,[m
+[32m+[m[32m        separators=[[m
+[32m+[m[32m            "\n\n",[m
+[32m+[m[32m            "\n",[m
+[32m+[m[32m            r"(?<=[.!?।॥])\s+",[m
+[32m+[m[32m            " ",[m
+[32m+[m[32m            ""[m
+[32m+[m[32m        ],[m
+[32m+[m[32m        is_separator_regex=True[m
+[32m+[m[32m    )[m
+[32m+[m
+[32m+[m[32m    # Split transcript into documents.[m
+[32m+[m[32m    documents = splitter.create_documents([transcript])[m
+[32m+[m
+[32m+[m[32m    timestamp_pattern = re.compile([m
+[32m+[m[32m        r"\[(\d{2}):(\d{2})\]"[m
+[32m+[m[32m    )[m
+[32m+[m
+[32m+[m[32m    for index, doc in enumerate(documents):[m
+[32m+[m
+[32m+[m[32m        timestamps = timestamp_pattern.findall([m
+[32m+[m[32m            doc.page_content[m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        if not timestamps:[m
+[32m+[m[32m            continue[m
+[32m+[m
+[32m+[m[32m        first_minutes, first_seconds = map([m
+[32m+[m[32m            int, timestamps[0][m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        last_minutes, last_seconds = map([m
+[32m+[m[32m            int, timestamps[-1][m
+[32m+[m[32m        )[m
+[32m+[m
+[32m+[m[32m        start_seconds = first_minutes * 60 + first_seconds[m
+[32m+[m[32m        end_seconds = last_minutes * 60 + last_seconds[m
+[32m+[m
+[32m+[m[32m        doc.metadata.update({[m
+[32m+[m[32m            "chunk_id": index,[m
+[32m+[m[32m            "start_seconds": start_seconds,[m
+[32m+[m[32m            "end_seconds": end_seconds,[m
+[32m+[m[32m            "timestamp": seconds_to_timestamp(start_seconds),[m
+[32m+[m[32m            "end_timestamp": seconds_to_timestamp(end_seconds)[m
+[32m+[m[32m        })[m
+[32m+[m
+[32m+[m[32m    return documents[m
+[32m+[m
+ [m
+ [m
+ def clean_answer(answer: str) -> str:[m
+[1mdiff --git a/frontend/youtube-learning-assistant/src/App.jsx b/frontend/youtube-learning-assistant/src/App.jsx[m
+[1mindex dc803ba..bcdeb54 100644[m
+[1m--- a/frontend/youtube-learning-assistant/src/App.jsx[m
+[1m+++ b/frontend/youtube-learning-assistant/src/App.jsx[m
+[36m@@ -17,6 +17,7 @@[m [mimport {[m
+   createFinalPdfPrompt,[m
+   createRelevantMomentsPrompt,[m
+   createMomentVerificationPrompt,[m
+[32m+[m[32m  createQueryRewritePrompt[m
+ } from "./prompts/prompts";[m
+ [m
+ const API = "http://localhost:8000";[m
+[36m@@ -190,14 +191,47 @@[m [mconst ask = async (suggestedQuestion) => {[m
+   setQuestion("");[m
+   setAsking(true);[m
+ [m
+[31m-  try {[m
+[31m-    // 1. Retrieve the six reranked passages.[m
+[32m+[m[41m  [m
+[32m+[m[32mtry {[m
+[32m+[m[32m    // 1. Rewrite the user's question for better retrieval.[m
+[32m+[m[32m    let searchQuery = q;[m
+[32m+[m
+[32m+[m[32m    try {[m
+[32m+[m[32m      const rewritePrompt = createQueryRewritePrompt(q);[m
+[32m+[m
+[32m+[m[32m      const rewriteResponse = await puter.ai.chat(rewritePrompt, {[m
+[32m+[m[32m        model: selectedModel,[m
+[32m+[m[32m        normalize: true,[m
+[32m+[m[32m      });[m
+[32m+[m
+[32m+[m[32m      const rewrittenQuery = extractAnswer(rewriteResponse).trim();[m
+[32m+[m
+[32m+[m[32m      if (rewrittenQuery) {[m
+[32m+[m[32m        searchQuery = rewrittenQuery;[m
+[32m+[m[32m      }[m
+[32m+[m
+[32m+[m[32m      console.log("Original question:", q);[m
+[32m+[m[32m      console.log("Rewritten search query:", searchQuery);[m
+[32m+[m
+[32m+[m[32m    } catch (rewriteError) {[m
+[32m+[m[32m      console.warn([m
+[32m+[m[32m        "Query rewriting failed. Using original question:",[m
+[32m+[m[32m        rewriteError[m
+[32m+[m[32m      );[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    // 2. Retrieve the six reranked passages.[m
+     const res = await fetch(`${API}/retrieve`, {[m
+       method: "POST",[m
+       headers: { "Content-Type": "application/json" },[m
+[31m-      body: JSON.stringify({ video_id: videoId, question: q }),[m
+[32m+[m[32m      body: JSON.stringify({[m
+[32m+[m[32m        video_id: videoId,[m
+[32m+[m[32m        question: q,[m
+[32m+[m[32m        search_query: searchQuery,[m
+[32m+[m[32m      }),[m
+     });[m
+ [m
+[32m+[m
+     const data = await res.json();[m
+ [m
+     if (!res.ok) {[m
+[1mdiff --git a/frontend/youtube-learning-assistant/src/prompts/prompts.js b/frontend/youtube-learning-assistant/src/prompts/prompts.js[m
+[1mindex a0cb119..9fd3eea 100644[m
+[1m--- a/frontend/youtube-learning-assistant/src/prompts/prompts.js[m
+[1m+++ b/frontend/youtube-learning-assistant/src/prompts/prompts.js[m
+[36m@@ -83,6 +83,30 @@[m [mAnswer the user's question following all instructions above.[m
+ `;[m
+ }[m
+ [m
+[32m+[m[32mexport function createQueryRewritePrompt(question) {[m
+[32m+[m[32m  return `[m
+[32m+[m[32mYou are a search-query rewriting assistant for a multilingual YouTube transcript RAG system.[m
+[32m+[m
+[32m+[m[32mYour task is to rewrite t
