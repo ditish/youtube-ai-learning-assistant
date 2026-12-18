@@ -1,0 +1,621 @@
+{
+    "experiment": "Original Query vs Rewritten Query Comparison",
+    "total_questions": 12,
+    "rewriting_model": "alibaba:deepseek/deepseek-v4.1-flash",
+    "metrics": [
+        "Recall@6",
+        "Precision@6",
+        "MRR@6",
+        "Average retrieval latency"
+    ],
+    "overall_comparison": {
+        "questions_tested": 12,
+        "original_query": {
+            "recall_at_6": 0.5417,
+            "precision_at_6": 0.3056,
+            "mrr_at_6": 0.6278,
+            "latency_seconds": 11.0164
+        },
+        "rewritten_query": {
+            "recall_at_6": 0.5417,
+            "precision_at_6": 0.3056,
+            "mrr_at_6": 0.6319,
+            "latency_seconds": 9.856
+        },
+        "change": {
+            "recall_at_6": 0.0,
+            "precision_at_6": 0.0,
+            "mrr_at_6": 0.0041,
+            "latency_seconds": -1.1604
+        }
+    },
+    "language_comparison": {
+        "English": {
+            "questions_tested": 4,
+            "original_query": {
+                "recall_at_6": 0.6875,
+                "precision_at_6": 0.375,
+                "mrr_at_6": 0.875,
+                "latency_seconds": 10.9524
+            },
+            "rewritten_query": {
+                "recall_at_6": 0.6875,
+                "precision_at_6": 0.375,
+                "mrr_at_6": 0.875,
+                "latency_seconds": 9.8314
+            },
+            "change": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -1.121
+            }
+        },
+        "Hindi": {
+            "questions_tested": 4,
+            "original_query": {
+                "recall_at_6": 0.2917,
+                "precision_at_6": 0.125,
+                "mrr_at_6": 0.3,
+                "latency_seconds": 11.5141
+            },
+            "rewritten_query": {
+                "recall_at_6": 0.2917,
+                "precision_at_6": 0.125,
+                "mrr_at_6": 0.3125,
+                "latency_seconds": 10.2814
+            },
+            "change": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0125,
+                "latency_seconds": -1.2327
+            }
+        },
+        "Nepali": {
+            "questions_tested": 4,
+            "original_query": {
+                "recall_at_6": 0.6458,
+                "precision_at_6": 0.4167,
+                "mrr_at_6": 0.7083,
+                "latency_seconds": 10.5828
+            },
+            "rewritten_query": {
+                "recall_at_6": 0.6458,
+                "precision_at_6": 0.4167,
+                "mrr_at_6": 0.7083,
+                "latency_seconds": 9.4551
+            },
+            "change": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -1.1277
+            }
+        }
+    },
+    "question_level_comparison": [
+        {
+            "question_id": "EN-01",
+            "language": "English",
+            "question": "According to Mel, what are the three things a person can control?",
+            "rewritten_query": "Mel three things a person can control",
+            "original_retrieved_chunk_ids": [
+                6,
+                4,
+                5,
+                0,
+                3,
+                42
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                6,
+                4,
+                5,
+                0,
+                2,
+                11
+            ],
+            "retrieval_set_changed": true,
+            "original_metrics": {
+                "recall_at_6": 1.0,
+                "precision_at_6": 0.3333,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 13.3134
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 1.0,
+                "precision_at_6": 0.3333,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 10.4425
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -2.8709
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "EN-02",
+            "language": "English",
+            "question": "How does Mel distinguish saying “let them” from saying “let it go”?",
+            "rewritten_query": "Mel distinction between saying “let them” and saying “let it go”",
+            "original_retrieved_chunk_ids": [
+                3,
+                2,
+                4,
+                42,
+                26,
+                11
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                3,
+                2,
+                4,
+                42,
+                26,
+                11
+            ],
+            "retrieval_set_changed": false,
+            "original_metrics": {
+                "recall_at_6": 0.75,
+                "precision_at_6": 0.5,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 9.2111
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.75,
+                "precision_at_6": 0.5,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 8.2889
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -0.9222
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "EN-03",
+            "language": "English",
+            "question": "What did Chris say to Mel to explain why her belongings and cardboard boxes bothered him?",
+            "rewritten_query": "Chris's explanation to Mel for why her belongings and cardboard boxes bothered him",
+            "original_retrieved_chunk_ids": [
+                13,
+                12,
+                26,
+                3,
+                42,
+                0
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                13,
+                12,
+                26,
+                3,
+                42,
+                7
+            ],
+            "retrieval_set_changed": true,
+            "original_metrics": {
+                "recall_at_6": 0.5,
+                "precision_at_6": 0.1667,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 9.6798
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.5,
+                "precision_at_6": 0.1667,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 10.0304
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": 0.3506
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "EN-04",
+            "language": "English",
+            "question": "What is the central idea of the “Let Them Theory” as explained in this conversation?",
+            "rewritten_query": "central idea of the “Let Them Theory” explained in this conversation",
+            "original_retrieved_chunk_ids": [
+                19,
+                4,
+                1,
+                24,
+                0,
+                29
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                19,
+                4,
+                1,
+                24,
+                0,
+                10
+            ],
+            "retrieval_set_changed": true,
+            "original_metrics": {
+                "recall_at_6": 0.5,
+                "precision_at_6": 0.5,
+                "mrr_at_6": 0.5,
+                "latency_seconds": 11.6051
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.5,
+                "precision_at_6": 0.5,
+                "mrr_at_6": 0.5,
+                "latency_seconds": 10.5639
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -1.0412
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "HI-01",
+            "language": "Hindi",
+            "question": "वीडियो में विद्युत आवेश (electric charge) को किसकी मूलभूत विशेषता बताया गया है?",
+            "rewritten_query": "वीडियो में विद्युत आवेश (electric charge) को किसकी मूलभूत विशेषता बताया गया है?",
+            "original_retrieved_chunk_ids": [
+                39,
+                27,
+                36,
+                46,
+                24,
+                38
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                39,
+                27,
+                36,
+                46,
+                24,
+                38
+            ],
+            "retrieval_set_changed": false,
+            "original_metrics": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": 13.8898
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": 9.4672
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -4.4226
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "HI-02",
+            "language": "Hindi",
+            "question": "आवेश कितने प्रकार के होते हैं, और समान तथा असमान आवेश एक-दूसरे के साथ क्या करते हैं?",
+            "rewritten_query": "आवेश के प्रकार तथा समान और असमान आवेशों का परस्पर व्यवहार",
+            "original_retrieved_chunk_ids": [
+                19,
+                9,
+                40,
+                8,
+                6,
+                20
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                9,
+                40,
+                8,
+                6,
+                20,
+                32
+            ],
+            "retrieval_set_changed": true,
+            "original_metrics": {
+                "recall_at_6": 0.5,
+                "precision_at_6": 0.1667,
+                "mrr_at_6": 0.2,
+                "latency_seconds": 12.1583
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.5,
+                "precision_at_6": 0.1667,
+                "mrr_at_6": 0.25,
+                "latency_seconds": 9.8381
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.05,
+                "latency_seconds": -2.3202
+            },
+            "quality_status": "improved"
+        },
+        {
+            "question_id": "HI-03",
+            "language": "Hindi",
+            "question": "आवेश संरक्षण के नियम के अनुसार एक isolated system का कुल आवेश कैसा रहता है?",
+            "rewritten_query": "आवेश संरक्षण के नियम के अनुसार isolated system का कुल आवेश कैसा रहता है",
+            "original_retrieved_chunk_ids": [
+                16,
+                15,
+                18,
+                40,
+                25,
+                45
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                16,
+                15,
+                29,
+                18,
+                11,
+                9
+            ],
+            "retrieval_set_changed": true,
+            "original_metrics": {
+                "recall_at_6": 0.6667,
+                "precision_at_6": 0.3333,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 9.7047
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.6667,
+                "precision_at_6": 0.3333,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 10.4444
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": 0.7397
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "HI-04",
+            "language": "Hindi",
+            "question": "इस वीडियो के शुरुआती लेक्चर में विद्युत आवेश के कौन-कौन से मुख्य बुनियादी विचार समझाए गए हैं?",
+            "rewritten_query": "इस वीडियो के शुरुआती लेक्चर में विद्युत आवेश के मुख्य बुनियादी विचार कौन-कौन से समझाए गए हैं?",
+            "original_retrieved_chunk_ids": [
+                27,
+                2,
+                30,
+                47,
+                25,
+                43
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                27,
+                2,
+                30,
+                47,
+                25,
+                43
+            ],
+            "retrieval_set_changed": false,
+            "original_metrics": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": 10.3035
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": 11.3757
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": 1.0722
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "NE-01",
+            "language": "Nepali",
+            "question": "प्रधानमन्त्री बालेन्द्र शाहलाई अतिथिले स्वास्थ्य र शिक्षाबारे के आग्रह गरेका छन्?",
+            "rewritten_query": "प्रधानमन्त्री बालेन्द्र शाहलाई स्वास्थ्य र शिक्षाबारे अतिथिका आग्रह के थिए?",
+            "original_retrieved_chunk_ids": [
+                0,
+                8,
+                6,
+                15,
+                12,
+                7
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                0,
+                8,
+                6,
+                15,
+                12,
+                7
+            ],
+            "retrieval_set_changed": false,
+            "original_metrics": {
+                "recall_at_6": 0.5,
+                "precision_at_6": 0.3333,
+                "mrr_at_6": 0.5,
+                "latency_seconds": 11.4384
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.5,
+                "precision_at_6": 0.3333,
+                "mrr_at_6": 0.5,
+                "latency_seconds": 9.7069
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -1.7315
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "NE-02",
+            "language": "Nepali",
+            "question": "मधेशका किसानहरूले भोगिरहेका मुख्य कृषि समस्याहरू के-के हुन् भनेर अतिथिले बताएका छन्?",
+            "rewritten_query": "मधेशका किसानहरूका मुख्य कृषि समस्याहरू अतिथिले के-के बताए?",
+            "original_retrieved_chunk_ids": [
+                15,
+                61,
+                40,
+                11,
+                6,
+                57
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                15,
+                61,
+                11,
+                66,
+                2,
+                6
+            ],
+            "retrieval_set_changed": true,
+            "original_metrics": {
+                "recall_at_6": 1.0,
+                "precision_at_6": 0.1667,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 10.3236
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 1.0,
+                "precision_at_6": 0.1667,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 9.2773
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -1.0463
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "NE-03",
+            "language": "Nepali",
+            "question": "अतिथिका अनुसार जेनजी आन्दोलन हुनुका प्रमुख कारणहरू के थिए?",
+            "rewritten_query": "अतिथिका अनुसार जेनजी आन्दोलनका प्रमुख कारणहरू के थिए?",
+            "original_retrieved_chunk_ids": [
+                53,
+                57,
+                56,
+                55,
+                26,
+                51
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                53,
+                57,
+                56,
+                55,
+                26,
+                51
+            ],
+            "retrieval_set_changed": false,
+            "original_metrics": {
+                "recall_at_6": 0.75,
+                "precision_at_6": 0.5,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 10.0636
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.75,
+                "precision_at_6": 0.5,
+                "mrr_at_6": 1.0,
+                "latency_seconds": 9.4654
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -0.5982
+            },
+            "quality_status": "no_change"
+        },
+        {
+            "question_id": "NE-04",
+            "language": "Nepali",
+            "question": "प्रधानमन्त्री बालेन्द्र शाह नेतृत्वको सरकारले देश विकासका लागि कुन-कुन क्षेत्रमा प्राथमिकता दिनुपर्छ भन्ने अतिथिको समग्र धारणा के हो?",
+            "rewritten_query": "प्रधानमन्त्री बालेन्द्र शाह नेतृत्वको सरकारले देश विकासका लागि कुन-कुन क्षेत्रमा प्राथमिकता दिनुपर्छ भन्ने अतिथिको समग्र धारणा के हो",
+            "original_retrieved_chunk_ids": [
+                0,
+                6,
+                7,
+                8,
+                9,
+                11
+            ],
+            "rewritten_retrieved_chunk_ids": [
+                0,
+                6,
+                7,
+                8,
+                9,
+                11
+            ],
+            "retrieval_set_changed": false,
+            "original_metrics": {
+                "recall_at_6": 0.3333,
+                "precision_at_6": 0.6667,
+                "mrr_at_6": 0.3333,
+                "latency_seconds": 10.5056
+            },
+            "rewritten_metrics": {
+                "recall_at_6": 0.3333,
+                "precision_at_6": 0.6667,
+                "mrr_at_6": 0.3333,
+                "latency_seconds": 9.3709
+            },
+            "metric_changes": {
+                "recall_at_6": 0.0,
+                "precision_at_6": 0.0,
+                "mrr_at_6": 0.0,
+                "latency_seconds": -1.1347
+            },
+            "quality_status": "no_change"
+        }
+    ],
+    "retrieval_analysis": {
+        "retrieval_sets_changed": 6,
+        "retrieval_sets_unchanged": 6,
+        "quality_status_counts": {
+            "improved": 1,
+            "worsened": 0,
+            "mixed": 0,
+            "no_change": 11
+        }
+    },
+    "conclusion": "Query rewriting improved or maintained all average retrieval quality metrics.",
+    "interpretation_notes": [
+        "Positive quality metric changes indicate improvement.",
+        "Negative quality metric changes indicate deterioration.",
+        "Latency differences are descriptive and do not establish that query rewriting caused faster or slower retrieval.",
+        "The experiment contains only 12 questions, so findings should be treated as preliminary.",
+        "Both experiments use the same ground-truth chunk labels."
+    ]
+}

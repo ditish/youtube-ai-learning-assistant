@@ -67,6 +67,7 @@ def retrieve(req: AskReq):
         raise HTTPException(400, "Load the video first.")
 
     question = req.question.strip()
+    retrieval_query = (req.search_query or "").strip() or question
 
     if not question:
         raise HTTPException(400, "Please enter a question.")
@@ -83,7 +84,7 @@ def retrieve(req: AskReq):
     docs = hybrid_search(
         store,
         bm25_retriever,
-        question,
+        retrieval_query,
         candidate_k=20,
     )
 

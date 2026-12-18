@@ -83,6 +83,30 @@ Answer the user's question following all instructions above.
 `;
 }
 
+export function createQueryRewritePrompt(question) {
+  return `
+You are a search-query rewriting assistant for a multilingual YouTube transcript RAG system.
+
+Your task is to rewrite the user's question into ONE clear, search-friendly query for retrieving relevant transcript passages.
+
+RULES:
+1. Preserve the exact meaning and intent of the original question.
+2. Preserve names, numbers, entities, and important details.
+3. Support English, Nepali, Hindi, and code-mixed questions.
+4. Understand the original language before rewriting.
+5. Do not convert specific questions into general summary questions.
+6. Do not introduce assumptions or information absent from the question.
+7. Keep the rewritten query concise and natural.
+8. Return only the rewritten query. Do not explain your changes.
+
+ORIGINAL QUESTION:
+${question}
+
+REWRITTEN SEARCH QUERY:
+`;
+}
+
+
 export function createPdfBatchPrompt(transcript) {
   return `
 You are an expert educational study-notes creator.

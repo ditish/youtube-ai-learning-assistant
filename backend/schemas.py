@@ -7,6 +7,7 @@ class LoadReq(BaseModel):
 class AskReq(BaseModel):
     video_id: str
     question: str
+    search_query: str | None = None
 
 class GeneratePDFReq(BaseModel):
     video_id: str
