@@ -1,0 +1,772 @@
+{
+  "dataset_name": "multilingual_query_rewriting_controlled_evaluation",
+  "version": "1.0",
+  "mapping_method": "timestamp_overlap",
+  "videos": [
+    {
+      "language": "English",
+      "video_id": "j1pKDa1sHqI",
+      "questions": [
+        {
+          "id": "EN-01",
+          "type": "specific",
+          "question": "According to Mel, what are the three things a person can control?",
+          "expected_answer": "A person can control what they think next, what they do or do not do, and how they process their emotions.",
+          "evidence": [
+            {
+              "start": "03:35",
+              "end": "04:13"
+            }
+          ],
+          "relevant_chunk_ids": [
+            5,
+            6
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 5,
+              "overlap_seconds": 28.39,
+              "evidence_windows": [
+                "03:35-04:13"
+              ]
+            },
+            {
+              "chunk_id": 6,
+              "overlap_seconds": 20.91,
+              "evidence_windows": [
+                "03:35-04:13"
+              ]
+            }
+          ],
+          "relevance_criteria": "A retrieved chunk is relevant if it identifies all or most of the three controllable things."
+        },
+        {
+          "id": "EN-02",
+          "type": "specific_comparison",
+          "question": "How does Mel distinguish saying “let them” from saying “let it go”?",
+          "expected_answer": "She says “let it go” can feel like losing or being defeated, whereas “let them” means recognizing that another person's behavior is outside your control, detaching from it, and not allowing it to derail your day.",
+          "evidence": [
+            {
+              "start": "02:04",
+              "end": "02:59"
+            },
+            {
+              "start": "01:19",
+              "end": "01:46"
+            }
+          ],
+          "relevant_chunk_ids": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 1,
+              "overlap_seconds": 14.8,
+              "evidence_windows": [
+                "01:19-01:46"
+              ]
+            },
+            {
+              "chunk_id": 2,
+              "overlap_seconds": 33.39,
+              "evidence_windows": [
+                "02:04-02:59",
+                "01:19-01:46"
+              ]
+            },
+            {
+              "chunk_id": 3,
+              "overlap_seconds": 43.39,
+              "evidence_windows": [
+                "02:04-02:59"
+              ]
+            },
+            {
+              "chunk_id": 4,
+              "overlap_seconds": 22.91,
+              "evidence_windows": [
+                "02:04-02:59"
+              ]
+            }
+          ],
+          "relevance_criteria": "A retrieved chunk should explain the contrast between feeling defeated by “let it go” and detaching through “let them”."
+        },
+        {
+          "id": "EN-03",
+          "type": "specific_reasoning",
+          "question": "What did Chris say to Mel to explain why her belongings and cardboard boxes bothered him?",
+          "expected_answer": "He calmly explained that seeing her boxes and personal products on his countertop made him feel as though she thought he was the maid and expected him to clean up after her; it made him feel unloved.",
+          "evidence": [
+            {
+              "start": "08:26",
+              "end": "09:17"
+            }
+          ],
+          "relevant_chunk_ids": [
+            13,
+            14
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 13,
+              "overlap_seconds": 37.2,
+              "evidence_windows": [
+                "08:26-09:17"
+              ]
+            },
+            {
+              "chunk_id": 14,
+              "overlap_seconds": 24.8,
+              "evidence_windows": [
+                "08:26-09:17"
+              ]
+            }
+          ],
+          "relevance_criteria": "A retrieved chunk should include Chris explaining the impact of the clutter on his feelings."
+        },
+        {
+          "id": "EN-04",
+          "type": "overall",
+          "question": "What is the central idea of the “Let Them Theory” as explained in this conversation?",
+          "expected_answer": "Recognize what is and is not within your control: let other people behave as they choose, rather than trying to manage them, and take responsibility for your own thoughts, actions, and emotional responses.",
+          "evidence": [
+            {
+              "start": "00:22",
+              "end": "01:46"
+            },
+            {
+              "start": "03:04",
+              "end": "04:13"
+            }
+          ],
+          "relevant_chunk_ids": [
+            0,
+            1,
+            2,
+            4,
+            5,
+            6
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 0,
+              "overlap_seconds": 31.0,
+              "evidence_windows": [
+                "00:22-01:46"
+              ]
+            },
+            {
+              "chunk_id": 1,
+              "overlap_seconds": 51.2,
+              "evidence_windows": [
+                "00:22-01:46"
+              ]
+            },
+            {
+              "chunk_id": 2,
+              "overlap_seconds": 26.7,
+              "evidence_windows": [
+                "00:22-01:46"
+              ]
+            },
+            {
+              "chunk_id": 4,
+              "overlap_seconds": 24.29,
+              "evidence_windows": [
+                "03:04-04:13"
+              ]
+            },
+            {
+              "chunk_id": 5,
+              "overlap_seconds": 50.0,
+              "evidence_windows": [
+                "03:04-04:13"
+              ]
+            },
+            {
+              "chunk_id": 6,
+              "overlap_seconds": 20.91,
+              "evidence_windows": [
+                "03:04-04:13"
+              ]
+            }
+          ],
+          "relevance_criteria": "Relevant chunks should explain both “let them” (others' choices) and “let me” (one's own response)."
+        }
+      ]
+    },
+    {
+      "language": "Hindi",
+      "video_id": "m5VbK66a254",
+      "questions": [
+        {
+          "id": "HI-01",
+          "type": "specific",
+          "question": "वीडियो में विद्युत आवेश (electric charge) को किसकी मूलभूत विशेषता बताया गया है?",
+          "expected_answer": "इसे पदार्थ (matter) का एक intrinsic यानी मूलभूत गुण बताया गया है।",
+          "evidence": [
+            {
+              "start": "03:52",
+              "end": "04:30"
+            }
+          ],
+          "relevant_chunk_ids": [
+            4,
+            5
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 4,
+              "overlap_seconds": 38,
+              "evidence_windows": [
+                "03:52-04:30"
+              ]
+            },
+            {
+              "chunk_id": 5,
+              "overlap_seconds": 11.36,
+              "evidence_windows": [
+                "03:52-04:30"
+              ]
+            }
+          ],
+          "relevance_criteria": "Retrieved evidence should state that charge is an intrinsic property of matter."
+        },
+        {
+          "id": "HI-02",
+          "type": "specific",
+          "question": "आवेश कितने प्रकार के होते हैं, और समान तथा असमान आवेश एक-दूसरे के साथ क्या करते हैं?",
+          "expected_answer": "आवेश दो प्रकार के होते हैं—धनात्मक और ऋणात्मक। समान आवेश एक-दूसरे को प्रतिकर्षित करते हैं और असमान आवेश आकर्षित करते हैं।",
+          "evidence": [
+            {
+              "start": "05:25",
+              "end": "06:18"
+            }
+          ],
+          "relevant_chunk_ids": [
+            6,
+            7
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 6,
+              "overlap_seconds": 44.68,
+              "evidence_windows": [
+                "05:25-06:18"
+              ]
+            },
+            {
+              "chunk_id": 7,
+              "overlap_seconds": 22.24,
+              "evidence_windows": [
+                "05:25-06:18"
+              ]
+            }
+          ],
+          "relevance_criteria": "Retrieved evidence should identify both charge types and the repel/attract rule."
+        },
+        {
+          "id": "HI-03",
+          "type": "specific_explanation",
+          "question": "आवेश संरक्षण के नियम के अनुसार एक isolated system का कुल आवेश कैसा रहता है?",
+          "expected_answer": "एक isolated system का कुल आवेश स्थिर रहता है; आवेश न तो बनाया जा सकता है और न नष्ट किया जा सकता है, केवल एक वस्तु से दूसरी वस्तु में स्थानांतरित किया जा सकता है।",
+          "evidence": [
+            {
+              "start": "12:02",
+              "end": "14:47"
+            }
+          ],
+          "relevant_chunk_ids": [
+            15,
+            16,
+            17
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 14,
+              "overlap_seconds": 18.91,
+              "evidence_windows": [
+                "12:02-14:47"
+              ]
+            },
+            {
+              "chunk_id": 15,
+              "overlap_seconds": 95.84,
+              "evidence_windows": [
+                "12:02-14:47"
+              ]
+            },
+            {
+              "chunk_id": 16,
+              "overlap_seconds": 69.68,
+              "evidence_windows": [
+                "12:02-14:47"
+              ]
+            },
+            {
+              "chunk_id": 17,
+              "overlap_seconds": 41.52,
+              "evidence_windows": [
+                "12:02-14:47"
+              ]
+            }
+          ],
+          "relevance_criteria": "Retrieved evidence should express conservation of total charge in an isolated system."
+        },
+        {
+          "id": "HI-04",
+          "type": "overall",
+          "question": "इस वीडियो के शुरुआती लेक्चर में विद्युत आवेश के कौन-कौन से मुख्य बुनियादी विचार समझाए गए हैं?",
+          "expected_answer": "लेक्चर में आवेश की परिभाषा और प्रतीक, SI इकाई कूलॉम, धनात्मक और ऋणात्मक आवेश, समान/असमान आवेशों का व्यवहार, द्रव्यमान से अंतर, आवेश संरक्षण और आवेश के क्वांटीकरण का परिचय दिया गया है।",
+          "evidence": [
+            {
+              "start": "03:37",
+              "end": "06:18"
+            },
+            {
+              "start": "06:26",
+              "end": "11:48"
+            },
+            {
+              "start": "12:02",
+              "end": "17:30"
+            }
+          ],
+          "relevant_chunk_ids": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 3,
+              "overlap_seconds": 2.68,
+              "evidence_windows": [
+                "03:37-06:18"
+              ]
+            },
+            {
+              "chunk_id": 4,
+              "overlap_seconds": 53.28,
+              "evidence_windows": [
+                "03:37-06:18"
+              ]
+            },
+            {
+              "chunk_id": 5,
+              "overlap_seconds": 64.52,
+              "evidence_windows": [
+                "03:37-06:18"
+              ]
+            },
+            {
+              "chunk_id": 6,
+              "overlap_seconds": 62.8,
+              "evidence_windows": [
+                "03:37-06:18"
+              ]
+            },
+            {
+              "chunk_id": 7,
+              "overlap_seconds": 56.44,
+              "evidence_windows": [
+                "03:37-06:18",
+                "06:26-11:48"
+              ]
+            },
+            {
+              "chunk_id": 8,
+              "overlap_seconds": 62.08,
+              "evidence_windows": [
+                "06:26-11:48"
+              ]
+            },
+            {
+              "chunk_id": 9,
+              "overlap_seconds": 60.24,
+              "evidence_windows": [
+                "06:26-11:48"
+              ]
+            },
+            {
+              "chunk_id": 10,
+              "overlap_seconds": 57.76,
+              "evidence_windows": [
+                "06:26-11:48"
+              ]
+            },
+            {
+              "chunk_id": 11,
+              "overlap_seconds": 59.16,
+              "evidence_windows": [
+                "06:26-11:48"
+              ]
+            },
+            {
+              "chunk_id": 12,
+              "overlap_seconds": 53.56,
+              "evidence_windows": [
+                "06:26-11:48"
+              ]
+            },
+            {
+              "chunk_id": 13,
+              "overlap_seconds": 57.64,
+              "evidence_windows": [
+                "06:26-11:48"
+              ]
+            },
+            {
+              "chunk_id": 14,
+              "overlap_seconds": 59.47,
+              "evidence_windows": [
+                "06:26-11:48",
+                "12:02-17:30"
+              ]
+            },
+            {
+              "chunk_id": 15,
+              "overlap_seconds": 95.84,
+              "evidence_windows": [
+                "12:02-17:30"
+              ]
+            },
+            {
+              "chunk_id": 16,
+              "overlap_seconds": 69.68,
+              "evidence_windows": [
+                "12:02-17:30"
+              ]
+            },
+            {
+              "chunk_id": 17,
+              "overlap_seconds": 66.92,
+              "evidence_windows": [
+                "12:02-17:30"
+              ]
+            },
+            {
+              "chunk_id": 18,
+              "overlap_seconds": 52.96,
+              "evidence_windows": [
+                "12:02-17:30"
+              ]
+            },
+            {
+              "chunk_id": 19,
+              "overlap_seconds": 75.28,
+              "evidence_windows": [
+                "12:02-17:30"
+              ]
+            },
+            {
+              "chunk_id": 20,
+              "overlap_seconds": 55.2,
+              "evidence_windows": [
+                "12:02-17:30"
+              ]
+            }
+          ],
+          "relevance_criteria": "Relevant chunks should cover the lecture's introductory charge concepts; this is intentionally a broad multi-section question."
+        }
+      ]
+    },
+    {
+      "language": "Nepali",
+      "video_id": "OiPEKm0q71Y",
+      "questions": [
+        {
+          "id": "NE-01",
+          "type": "specific",
+          "question": "प्रधानमन्त्री बालेन्द्र शाहलाई अतिथिले स्वास्थ्य र शिक्षाबारे के आग्रह गरेका छन्?",
+          "expected_answer": "अतिथिले स्वास्थ्य र शिक्षालाई निःशुल्क बनाउन, साथै गुणस्तरीय शिक्षा र राम्रो स्वास्थ्य सेवा उपलब्ध गराउन आग्रह गरेका छन्।",
+          "evidence": [
+            {
+              "start": "05:34",
+              "end": "05:50"
+            },
+            {
+              "start": "07:28",
+              "end": "07:36"
+            }
+          ],
+          "relevant_chunk_ids": [
+            7,
+            8,
+            10,
+            11
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 7,
+              "overlap_seconds": 14.4,
+              "evidence_windows": [
+                "05:34-05:50"
+              ]
+            },
+            {
+              "chunk_id": 8,
+              "overlap_seconds": 7.68,
+              "evidence_windows": [
+                "05:34-05:50"
+              ]
+            },
+            {
+              "chunk_id": 10,
+              "overlap_seconds": 8,
+              "evidence_windows": [
+                "07:28-07:36"
+              ]
+            },
+            {
+              "chunk_id": 11,
+              "overlap_seconds": 2.16,
+              "evidence_windows": [
+                "07:28-07:36"
+              ]
+            }
+          ],
+          "relevance_criteria": "Retrieved evidence should state the guest's proposal to make health and education free and should ideally mention quality services."
+        },
+        {
+          "id": "NE-02",
+          "type": "specific",
+          "question": "मधेशका किसानहरूले भोगिरहेका मुख्य कृषि समस्याहरू के-के हुन् भनेर अतिथिले बताएका छन्?",
+          "expected_answer": "अतिथिका अनुसार किसानहरूले मल र बिउ पाउँदैनन्, सिँचाइको सुविधा छैन, र कृषि उत्पादन तथा पूर्वाधारसम्बन्धी समस्या छन्।",
+          "evidence": [
+            {
+              "start": "10:13",
+              "end": "10:45"
+            }
+          ],
+          "relevant_chunk_ids": [
+            15
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 14,
+              "overlap_seconds": 6.52,
+              "evidence_windows": [
+                "10:13-10:45"
+              ]
+            },
+            {
+              "chunk_id": 15,
+              "overlap_seconds": 32,
+              "evidence_windows": [
+                "10:13-10:45"
+              ]
+            }
+          ],
+          "relevance_criteria": "Retrieved evidence should identify the shortage of fertilizer, seeds, and irrigation; broader regional problems may provide supporting context."
+        },
+        {
+          "id": "NE-03",
+          "type": "specific_reasoning",
+          "question": "अतिथिका अनुसार जेनजी आन्दोलन हुनुका प्रमुख कारणहरू के थिए?",
+          "expected_answer": "अतिथिले प्रमुख कारणका रूपमा तत्कालीन नेतृत्वको घमण्ड र जनताको कुरा नसुन्ने प्रवृत्ति, भ्रष्टाचार तथा कुशासन, नेताहरूको व्यक्तिगत स्वार्थ र नातावाद-कृपावाद, र सामाजिक सञ्जाल बन्द गर्ने सरकारी निर्णयलाई उल्लेख गरेका छन्।",
+          "evidence": [
+            {
+              "start": "35:49",
+              "end": "36:56"
+            },
+            {
+              "start": "37:02",
+              "end": "37:50"
+            }
+          ],
+          "relevant_chunk_ids": [
+            53,
+            54,
+            55,
+            56
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 53,
+              "overlap_seconds": 37.68,
+              "evidence_windows": [
+                "35:49-36:56"
+              ]
+            },
+            {
+              "chunk_id": 54,
+              "overlap_seconds": 46.48,
+              "evidence_windows": [
+                "35:49-36:56",
+                "37:02-37:50"
+              ]
+            },
+            {
+              "chunk_id": 55,
+              "overlap_seconds": 38.2,
+              "evidence_windows": [
+                "35:49-36:56",
+                "37:02-37:50"
+              ]
+            },
+            {
+              "chunk_id": 56,
+              "overlap_seconds": 19.56,
+              "evidence_windows": [
+                "37:02-37:50"
+              ]
+            }
+          ],
+          "relevance_criteria": "Retrieved evidence should cover multiple causes, especially leadership arrogance, corruption or poor governance, self-interest/nepotism, and the social-media restriction."
+        },
+        {
+          "id": "NE-04",
+          "type": "overall",
+          "question": "प्रधानमन्त्री बालेन्द्र शाह नेतृत्वको सरकारले देश विकासका लागि कुन-कुन क्षेत्रमा प्राथमिकता दिनुपर्छ भन्ने अतिथिको समग्र धारणा के हो?",
+          "expected_answer": "अतिथिको धारणा अनुसार सरकारले भ्रष्टाचार नियन्त्रण र सुशासन, निःशुल्क तथा गुणस्तरीय स्वास्थ्य र शिक्षा, रोजगारी सिर्जना, स्वदेशी लगानी र उत्पादन, कृषि-ऊर्जा-पर्यटनको विकास, सडक तथा रेलमार्ग विस्तार, र गाउँमै स्वास्थ्य, शिक्षा तथा रोजगारीका सुविधा पुर्‍याउने कामलाई प्राथमिकता दिनुपर्छ।",
+          "evidence": [
+            {
+              "start": "05:02",
+              "end": "07:45"
+            },
+            {
+              "start": "08:07",
+              "end": "09:34"
+            },
+            {
+              "start": "10:13",
+              "end": "10:45"
+            },
+            {
+              "start": "41:02",
+              "end": "42:11"
+            }
+          ],
+          "relevant_chunk_ids": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            60,
+            61,
+            62
+          ],
+          "chunk_details": [
+            {
+              "chunk_id": 6,
+              "overlap_seconds": 11.48,
+              "evidence_windows": [
+                "05:02-07:45"
+              ]
+            },
+            {
+              "chunk_id": 7,
+              "overlap_seconds": 46.04,
+              "evidence_windows": [
+                "05:02-07:45"
+              ]
+            },
+            {
+              "chunk_id": 8,
+              "overlap_seconds": 45.24,
+              "evidence_windows": [
+                "05:02-07:45"
+              ]
+            },
+            {
+              "chunk_id": 9,
+              "overlap_seconds": 45.36,
+              "evidence_windows": [
+                "05:02-07:45"
+              ]
+            },
+            {
+              "chunk_id": 10,
+              "overlap_seconds": 46.8,
+              "evidence_windows": [
+                "05:02-07:45"
+              ]
+            },
+            {
+              "chunk_id": 11,
+              "overlap_seconds": 27.72,
+              "evidence_windows": [
+                "05:02-07:45",
+                "08:07-09:34"
+              ]
+            },
+            {
+              "chunk_id": 12,
+              "overlap_seconds": 45.48,
+              "evidence_windows": [
+                "08:07-09:34"
+              ]
+            },
+            {
+              "chunk_id": 13,
+              "overlap_seconds": 45.32,
+              "evidence_windows": [
+                "08:07-09:34"
+              ]
+            },
+            {
+              "chunk_id": 14,
+              "overlap_seconds": 15.32,
+              "evidence_windows": [
+                "08:07-09:34",
+                "10:13-10:45"
+              ]
+            },
+            {
+              "chunk_id": 15,
+              "overlap_seconds": 32,
+              "evidence_windows": [
+                "10:13-10:45"
+              ]
+            },
+            {
+              "chunk_id": 60,
+              "overlap_seconds": 7.96,
+              "evidence_windows": [
+                "41:02-42:11"
+              ]
+            },
+            {
+              "chunk_id": 61,
+              "overlap_seconds": 48.8,
+              "evidence_windows": [
+                "41:02-42:11"
+              ]
+            },
+            {
+              "chunk_id": 62,
+              "overlap_seconds": 32.76,
+              "evidence_windows": [
+                "41:02-42:11"
+              ]
+            }
+          ],
+          "relevance_criteria": "As an overall question, relevant retrieval should cover several distinct policy priorities rather than only one isolated proposal. The answer should be supported by multiple transcript sections."
+        }
+      ]
+    }
+  ]
+}

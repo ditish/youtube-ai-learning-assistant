@@ -1,0 +1,364 @@
+{
+    "experiment": "Original Query Baseline",
+    "total_questions": 12,
+    "language_summary": {
+        "English": {
+            "questions_tested": 4,
+            "average_recall_at_6": 0.6875,
+            "average_precision_at_6": 0.375,
+            "average_mrr_at_6": 0.875,
+            "average_latency_seconds": 10.9524
+        },
+        "Hindi": {
+            "questions_tested": 4,
+            "average_recall_at_6": 0.2917,
+            "average_precision_at_6": 0.125,
+            "average_mrr_at_6": 0.3,
+            "average_latency_seconds": 11.5141
+        },
+        "Nepali": {
+            "questions_tested": 4,
+            "average_recall_at_6": 0.6458,
+            "average_precision_at_6": 0.4167,
+            "average_mrr_at_6": 0.7083,
+            "average_latency_seconds": 10.5828
+        }
+    },
+    "question_results": [
+        {
+            "question_id": "EN-01",
+            "language": "English",
+            "question": "According to Mel, what are the three things a person can control?",
+            "relevant_chunk_ids": [
+                5,
+                6
+            ],
+            "retrieved_chunk_ids": [
+                6,
+                4,
+                5,
+                0,
+                3,
+                42
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 13.3134,
+            "recall_at_6": 1.0,
+            "precision_at_6": 0.3333,
+            "mrr_at_6": 1.0,
+            "relevant_retrieved": 2,
+            "total_relevant": 2
+        },
+        {
+            "question_id": "EN-02",
+            "language": "English",
+            "question": "How does Mel distinguish saying “let them” from saying “let it go”?",
+            "relevant_chunk_ids": [
+                1,
+                2,
+                3,
+                4
+            ],
+            "retrieved_chunk_ids": [
+                3,
+                2,
+                4,
+                42,
+                26,
+                11
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 9.2111,
+            "recall_at_6": 0.75,
+            "precision_at_6": 0.5,
+            "mrr_at_6": 1.0,
+            "relevant_retrieved": 3,
+            "total_relevant": 4
+        },
+        {
+            "question_id": "EN-03",
+            "language": "English",
+            "question": "What did Chris say to Mel to explain why her belongings and cardboard boxes bothered him?",
+            "relevant_chunk_ids": [
+                13,
+                14
+            ],
+            "retrieved_chunk_ids": [
+                13,
+                12,
+                26,
+                3,
+                42,
+                0
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 9.6798,
+            "recall_at_6": 0.5,
+            "precision_at_6": 0.1667,
+            "mrr_at_6": 1.0,
+            "relevant_retrieved": 1,
+            "total_relevant": 2
+        },
+        {
+            "question_id": "EN-04",
+            "language": "English",
+            "question": "What is the central idea of the “Let Them Theory” as explained in this conversation?",
+            "relevant_chunk_ids": [
+                0,
+                1,
+                2,
+                4,
+                5,
+                6
+            ],
+            "retrieved_chunk_ids": [
+                19,
+                4,
+                1,
+                24,
+                0,
+                29
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 11.6051,
+            "recall_at_6": 0.5,
+            "precision_at_6": 0.5,
+            "mrr_at_6": 0.5,
+            "relevant_retrieved": 3,
+            "total_relevant": 6
+        },
+        {
+            "question_id": "HI-01",
+            "language": "Hindi",
+            "question": "वीडियो में विद्युत आवेश (electric charge) को किसकी मूलभूत विशेषता बताया गया है?",
+            "relevant_chunk_ids": [
+                4,
+                5
+            ],
+            "retrieved_chunk_ids": [
+                39,
+                27,
+                36,
+                46,
+                24,
+                38
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 13.8898,
+            "recall_at_6": 0.0,
+            "precision_at_6": 0.0,
+            "mrr_at_6": 0.0,
+            "relevant_retrieved": 0,
+            "total_relevant": 2
+        },
+        {
+            "question_id": "HI-02",
+            "language": "Hindi",
+            "question": "आवेश कितने प्रकार के होते हैं, और समान तथा असमान आवेश एक-दूसरे के साथ क्या करते हैं?",
+            "relevant_chunk_ids": [
+                6,
+                7
+            ],
+            "retrieved_chunk_ids": [
+                19,
+                9,
+                40,
+                8,
+                6,
+                20
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 12.1583,
+            "recall_at_6": 0.5,
+            "precision_at_6": 0.1667,
+            "mrr_at_6": 0.2,
+            "relevant_retrieved": 1,
+            "total_relevant": 2
+        },
+        {
+            "question_id": "HI-03",
+            "language": "Hindi",
+            "question": "आवेश संरक्षण के नियम के अनुसार एक isolated system का कुल आवेश कैसा रहता है?",
+            "relevant_chunk_ids": [
+                15,
+                16,
+                17
+            ],
+            "retrieved_chunk_ids": [
+                16,
+                15,
+                18,
+                40,
+                25,
+                45
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 9.7047,
+            "recall_at_6": 0.6667,
+            "precision_at_6": 0.3333,
+            "mrr_at_6": 1.0,
+            "relevant_retrieved": 2,
+            "total_relevant": 3
+        },
+        {
+            "question_id": "HI-04",
+            "language": "Hindi",
+            "question": "इस वीडियो के शुरुआती लेक्चर में विद्युत आवेश के कौन-कौन से मुख्य बुनियादी विचार समझाए गए हैं?",
+            "relevant_chunk_ids": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20
+            ],
+            "retrieved_chunk_ids": [
+                27,
+                2,
+                30,
+                47,
+                25,
+                43
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 10.3035,
+            "recall_at_6": 0.0,
+            "precision_at_6": 0.0,
+            "mrr_at_6": 0.0,
+            "relevant_retrieved": 0,
+            "total_relevant": 17
+        },
+        {
+            "question_id": "NE-01",
+            "language": "Nepali",
+            "question": "प्रधानमन्त्री बालेन्द्र शाहलाई अतिथिले स्वास्थ्य र शिक्षाबारे के आग्रह गरेका छन्?",
+            "relevant_chunk_ids": [
+                7,
+                8,
+                10,
+                11
+            ],
+            "retrieved_chunk_ids": [
+                0,
+                8,
+                6,
+                15,
+                12,
+                7
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 11.4384,
+            "recall_at_6": 0.5,
+            "precision_at_6": 0.3333,
+            "mrr_at_6": 0.5,
+            "relevant_retrieved": 2,
+            "total_relevant": 4
+        },
+        {
+            "question_id": "NE-02",
+            "language": "Nepali",
+            "question": "मधेशका किसानहरूले भोगिरहेका मुख्य कृषि समस्याहरू के-के हुन् भनेर अतिथिले बताएका छन्?",
+            "relevant_chunk_ids": [
+                15
+            ],
+            "retrieved_chunk_ids": [
+                15,
+                61,
+                40,
+                11,
+                6,
+                57
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 10.3236,
+            "recall_at_6": 1.0,
+            "precision_at_6": 0.1667,
+            "mrr_at_6": 1.0,
+            "relevant_retrieved": 1,
+            "total_relevant": 1
+        },
+        {
+            "question_id": "NE-03",
+            "language": "Nepali",
+            "question": "अतिथिका अनुसार जेनजी आन्दोलन हुनुका प्रमुख कारणहरू के थिए?",
+            "relevant_chunk_ids": [
+                53,
+                54,
+                55,
+                56
+            ],
+            "retrieved_chunk_ids": [
+                53,
+                57,
+                56,
+                55,
+                26,
+                51
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 10.0636,
+            "recall_at_6": 0.75,
+            "precision_at_6": 0.5,
+            "mrr_at_6": 1.0,
+            "relevant_retrieved": 3,
+            "total_relevant": 4
+        },
+        {
+            "question_id": "NE-04",
+            "language": "Nepali",
+            "question": "प्रधानमन्त्री बालेन्द्र शाह नेतृत्वको सरकारले देश विकासका लागि कुन-कुन क्षेत्रमा प्राथमिकता दिनुपर्छ भन्ने अतिथिको समग्र धारणा के हो?",
+            "relevant_chunk_ids": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                60,
+                61,
+                62
+            ],
+            "retrieved_chunk_ids": [
+                0,
+                6,
+                7,
+                8,
+                9,
+                11
+            ],
+            "retrieved_passages": 6,
+            "unmapped_passages": 0,
+            "latency_seconds": 10.5056,
+            "recall_at_6": 0.3333,
+            "precision_at_6": 0.6667,
+            "mrr_at_6": 0.3333,
+            "relevant_retrieved": 4,
+            "total_relevant": 12
+        }
+    ]
+}
