@@ -1,0 +1,174 @@
+{
+    "experiment": "Rewritten Query Evaluation",
+    "model": "alibaba:deepseek/deepseek-v4.1-flash",
+    "total_questions": 12,
+    "questions": [
+        {
+            "question_id": "EN-01",
+            "language": "English",
+            "video_id": "j1pKDa1sHqI",
+            "original_question": "According to Mel, what are the three things a person can control?",
+            "relevant_chunk_ids": [
+                5,
+                6
+            ],
+            "rewritten_query": "Mel three things a person can control"
+        },
+        {
+            "question_id": "EN-02",
+            "language": "English",
+            "video_id": "j1pKDa1sHqI",
+            "original_question": "How does Mel distinguish saying “let them” from saying “let it go”?",
+            "relevant_chunk_ids": [
+                1,
+                2,
+                3,
+                4
+            ],
+            "rewritten_query": "Mel distinction between saying “let them” and saying “let it go”"
+        },
+        {
+            "question_id": "EN-03",
+            "language": "English",
+            "video_id": "j1pKDa1sHqI",
+            "original_question": "What did Chris say to Mel to explain why her belongings and cardboard boxes bothered him?",
+            "relevant_chunk_ids": [
+                13,
+                14
+            ],
+            "rewritten_query": "Chris's explanation to Mel for why her belongings and cardboard boxes bothered him"
+        },
+        {
+            "question_id": "EN-04",
+            "language": "English",
+            "video_id": "j1pKDa1sHqI",
+            "original_question": "What is the central idea of the “Let Them Theory” as explained in this conversation?",
+            "relevant_chunk_ids": [
+                0,
+                1,
+                2,
+                4,
+                5,
+                6
+            ],
+            "rewritten_query": "central idea of the “Let Them Theory” explained in this conversation"
+        },
+        {
+            "question_id": "HI-01",
+            "language": "Hindi",
+            "video_id": "m5VbK66a254",
+            "original_question": "वीडियो में विद्युत आवेश (electric charge) को किसकी मूलभूत विशेषता बताया गया है?",
+            "relevant_chunk_ids": [
+                4,
+                5
+            ],
+            "rewritten_query": "वीडियो में विद्युत आवेश (electric charge) को किसकी मूलभूत विशेषता बताया गया है?"
+        },
+        {
+            "question_id": "HI-02",
+            "language": "Hindi",
+            "video_id": "m5VbK66a254",
+            "original_question": "आवेश कितने प्रकार के होते हैं, और समान तथा असमान आवेश एक-दूसरे के साथ क्या करते हैं?",
+            "relevant_chunk_ids": [
+                6,
+                7
+            ],
+            "rewritten_query": "आवेश के प्रकार तथा समान और असमान आवेशों का परस्पर व्यवहार"
+        },
+        {
+            "question_id": "HI-03",
+            "language": "Hindi",
+            "video_id": "m5VbK66a254",
+            "original_question": "आवेश संरक्षण के नियम के अनुसार एक isolated system का कुल आवेश कैसा रहता है?",
+            "relevant_chunk_ids": [
+                15,
+                16,
+                17
+            ],
+            "rewritten_query": "आवेश संरक्षण के नियम के अनुसार isolated system का कुल आवेश कैसा रहता है"
+        },
+        {
+            "question_id": "HI-04",
+            "language": "Hindi",
+            "video_id": "m5VbK66a254",
+            "original_question": "इस वीडियो के शुरुआती लेक्चर में विद्युत आवेश के कौन-कौन से मुख्य बुनियादी विचार समझाए गए हैं?",
+            "relevant_chunk_ids": [
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20
+            ],
+            "rewritten_query": "इस वीडियो के शुरुआती लेक्चर में विद्युत आवेश के मुख्य बुनियादी विचार कौन-कौन से समझाए गए हैं?"
+        },
+        {
+            "question_id": "NE-01",
+            "language": "Nepali",
+            "video_id": "OiPEKm0q71Y",
+            "original_question": "प्रधानमन्त्री बालेन्द्र शाहलाई अतिथिले स्वास्थ्य र शिक्षाबारे के आग्रह गरेका छन्?",
+            "relevant_chunk_ids": [
+                7,
+                8,
+                10,
+                11
+            ],
+            "rewritten_query": "प्रधानमन्त्री बालेन्द्र शाहलाई स्वास्थ्य र शिक्षाबारे अतिथिका आग्रह के थिए?"
+        },
+        {
+            "question_id": "NE-02",
+            "language": "Nepali",
+            "video_id": "OiPEKm0q71Y",
+            "original_question": "मधेशका किसानहरूले भोगिरहेका मुख्य कृषि समस्याहरू के-के हुन् भनेर अतिथिले बताएका छन्?",
+            "relevant_chunk_ids": [
+                15
+            ],
+            "rewritten_query": "मधेशका किसानहरूका मुख्य कृषि समस्याहरू अतिथिले के-के बताए?"
+        },
+        {
+            "question_id": "NE-03",
+            "language": "Nepali",
+            "video_id": "OiPEKm0q71Y",
+            "original_question": "अतिथिका अनुसार जेनजी आन्दोलन हुनुका प्रमुख कारणहरू के थिए?",
+            "relevant_chunk_ids": [
+                53,
+                54,
+                55,
+                56
+            ],
+            "rewritten_query": "अतिथिका अनुसार जेनजी आन्दोलनका प्रमुख कारणहरू के थिए?"
+        },
+        {
+            "question_id": "NE-04",
+            "language": "Nepali",
+            "video_id": "OiPEKm0q71Y",
+            "original_question": "प्रधानमन्त्री बालेन्द्र शाह नेतृत्वको सरकारले देश विकासका लागि कुन-कुन क्षेत्रमा प्राथमिकता दिनुपर्छ भन्ने अतिथिको समग्र धारणा के हो?",
+            "relevant_chunk_ids": [
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                60,
+                61,
+                62
+            ],
+            "rewritten_query": "प्रधानमन्त्री बालेन्द्र शाह नेतृत्वको सरकारले देश विकासका लागि कुन-कुन क्षेत्रमा प्राथमिकता दिनुपर्छ भन्ने अतिथिको समग्र धारणा के हो"
+        }
+    ]
+}

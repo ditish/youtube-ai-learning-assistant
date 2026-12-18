@@ -49,6 +49,93 @@ export default function App() {
   const [pdfProgress, setPdfProgress] = useState(0);
   const [pdfStage, setPdfStage] = useState("");
   const [pdfProvider, setPdfProvider] = useState("");
+  const [generatingRewrites, setGeneratingRewrites] = useState(false);
+
+  async function generateRewrittenQueries(event) {
+  const file = event.target.files?.[0];
+
+  if (!file) return;
+
+  if (!selectedModel) {
+    alert("Please select a Puter model first.");
+    event.target.value = "";
+    return;
+  }
+
+  try {
+    setGeneratingRewrites(true);
+
+    const groundTruth = JSON.parse(await file.text());
+
+    const questions = groundTruth.videos.flatMap(video =>
+      video.questions.map(item => ({
+        question_id: item.id,
+        language: video.language,
+        video_id: video.video_id,
+        original_question: item.question,
+        relevant_chunk_ids: item.relevant_chunk_ids
+      }))
+    );
+
+    const rewrittenQuestions = [];
+
+    for (let i = 0; i < questions.length; i++) {
+      const item = questions[i];
+
+      console.log(
+        `Rewriting ${i + 1}/${questions.length}: ${item.question_id}`
+      );
+
+      const prompt = createQueryRewritePrompt(item.original_question);
+
+      const response = await puter.ai.chat(prompt, {
+        model: selectedModel,
+        normalize: true,
+      });
+
+      const rewrittenQuery = extractAnswer(response).trim();
+
+      if (!rewrittenQuery) {
+        throw new Error(`Empty rewrite for ${item.question_id}`);
+      }
+
+      rewrittenQuestions.push({
+        ...item,
+        rewritten_query: rewrittenQuery
+      });
+    }
+
+    const output = {
+      experiment: "Rewritten Query Evaluation",
+      model: selectedModel,
+      total_questions: rewrittenQuestions.length,
+      questions: rewrittenQuestions
+    };
+
+    const blob = new Blob(
+      [JSON.stringify(output, null, 4)],
+      { type: "application/json" }
+    );
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "rewritten_queries.json";
+    link.click();
+
+    URL.revokeObjectURL(url);
+
+    alert("All 12 rewritten queries generated successfully.");
+
+  } catch (error) {
+    console.error("Query rewriting evaluation failed:", error);
+    alert(error.message || "Failed to generate rewritten queries.");
+  } finally {
+    setGeneratingRewrites(false);
+    event.target.value = "";
+  }
+}
 
   useEffect(() => {
     const checkPuterLogin = async () => {
@@ -510,6 +597,31 @@ function parseRelevantMoments(response) {
       }}
     >
       <h2>YouTube Learning Assistant</h2>
+      <div
+  style={{
+    margin: "20px 0",
+    padding: 16,
+    border: "1px solid #ccc",
+    borderRadius: 8,
+  }}
+>
+  <h3>Retrieval Evaluation</h3>
+
+  <p>
+    Generate rewritten queries for the 12-question evaluation dataset.
+  </p>
+
+  <input
+    type="file"
+    accept=".json"
+    onChange={generateRewrittenQueries}
+    disabled={generatingRewrites}
+  />
+
+  {generatingRewrites && (
+    <p>Generating rewritten queries. Please wait...</p>
+  )}
+</div>
 
       <AuthSection
         user={puterUser}
