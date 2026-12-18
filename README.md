@@ -582,7 +582,7 @@ Further develop the learning experience through:
 ### Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone <https://github.com/ditish/youtube-ai-learning-assistant.git>
 cd youtube
 ```
 
